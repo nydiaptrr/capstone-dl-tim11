@@ -30,13 +30,17 @@ loss validasi terendah dipakai untuk prediksi validasi.
 
 ## Hasil awal
 
-Perintah `python models/123450029/run.py --seed 1` selesai pada data tersedia dan menulis
-`results/123450029/metrics.json` serta `pred_val.npy`. Hasil validasi seed 1: akurasi 0,324324,
-macro-F1 0,248696, durasi 61,9 detik, 37 sampel validasi. Ini run awal, belum hasil tiga seed.
-Data uji tidak dievaluasi.
+Perintah `python models/123450029/run.py --seed 1` dijalankan ulang pada 29 Nov 2026 dan
+menyelesaikan 8/8 epoch. Bukti output terminal disimpan di `results/123450029/run_seed1.log`.
+Run menulis `results/123450029/metrics.json` dan `pred_val.npy`. Hasil validasi: akurasi
+0,324324, macro-F1 0,248696, durasi 80,9 detik, 37 sampel validasi. Ini satu seed awal,
+bukan hasil tiga seed; data uji tidak dievaluasi.
 
-Catatan tugas menyebut pengujian simulasi, tetapi checkout ini tidak memiliki sesi simulasi.
-Run di atas memakai data yang saat ini dipakai `src.protokol.data.muat()`.
+**Sumber run bukan simulasi.** `src.protokol.data.muat()` menunjuk ke sesi meja aktual
+`sesi-20261117-174412`; checkout ini tidak menyediakan sesi simulasi untuk perintah tersebut.
+Karena itu hasil dan log ini membuktikan run selesai pada data yang tersedia (data meja aktual),
+dan tidak boleh dilaporkan sebagai hasil uji simulasi. Data hash hasilnya
+`b87eda5a3a7d5da25ecc14b3a603dfbd`.
 
 ## Pencarian hyperparameter dan ablation
 
