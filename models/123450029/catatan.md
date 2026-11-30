@@ -36,11 +36,25 @@ Run menulis `results/123450029/metrics.json` dan `pred_val.npy`. Hasil validasi:
 0,324324, macro-F1 0,248696, durasi 80,9 detik, 37 sampel validasi. Ini satu seed awal,
 bukan hasil tiga seed; data uji tidak dievaluasi.
 
-**Sumber run bukan simulasi.** `src.protokol.data.muat()` menunjuk ke sesi meja aktual
-`sesi-20261117-174412`; checkout ini tidak menyediakan sesi simulasi untuk perintah tersebut.
-Karena itu hasil dan log ini membuktikan run selesai pada data yang tersedia (data meja aktual),
-dan tidak boleh dilaporkan sebagai hasil uji simulasi. Data hash hasilnya
+Run di atas tanpa flag `--simulasi`, sehingga memakai sesi meja aktual
+`sesi-20261117-174412`. Log tersebut bukan bukti uji simulasi. Data hash hasil primer
 `b87eda5a3a7d5da25ecc14b3a603dfbd`.
+
+## Smoke test simulasi sintetis
+
+Perintah `python models/123450029/run.py --seed 1 --simulasi` menyelesaikan 8/8 epoch pada 29
+Nov 2026 memakai 256 kondisi di `sesi_simulasi_tim11/kondisi_simulasi.csv`. Simulator meja hanya
+menyediakan daftar kondisi, bukan citra kamera; karena itu loader merender satu citra sintetis
+640×480 dari label desain tiap kondisi, lalu menerapkan crop dan resize yang sama. Setiap gambar
+adalah sampel sintetis untuk kondisi tersebut; simulasi ini tidak menguji urutan frame atau mutu
+model pada citra meja nyata.
+
+Split simulasi: 173 latih, 19 validasi, 64 uji (P04 ditahan sebagai uji). Hasil seed 1 pada
+validasi sintetis: akurasi 1,000000 dan F1-makro 1,000000, durasi 70,8 detik. Skor tinggi ini
+hanya menunjukkan alur muat-latih-evaluasi berjalan; **bukan hasil performa yang boleh dibandingkan**.
+Hash manifest simulasi `1ef80b2d55aebcb43be0e526708db66e`. Log terminal, prediksi validasi, dan
+metrik simulasi disimpan terpisah di `results/123450029/simulasi/`; jangan gabungkan ke tabel
+Sprint 1 atau ganti metrik primer.
 
 ## Pencarian hyperparameter dan ablation
 

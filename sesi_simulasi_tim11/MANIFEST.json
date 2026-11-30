@@ -1,0 +1,9 @@
+{
+  "sumber": "Daftar kondisi simulasi meja.py dan renderer citra sintetis untuk smoke test Transformer",
+  "berkas": [
+    "sesi_simulasi_tim11/kondisi_simulasi.csv",
+    "src/protokol/data.py",
+    "src/common/split.py"
+  ],
+  "catatan": "Bukan citra kamera nyata dan bukan data untuk komparasi performa. Citra dirender deterministik dari label desain hanya untuk menguji jalur muat-latih-evaluasi."
+}

@@ -131,13 +131,18 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--final", action="store_true", help="gunakan hanya saat evaluasi uji sprint terakhir")
+    ap.add_argument("--simulasi", action="store_true", help="uji jalur dengan citra sintetis dari kondisi meja.py")
     ap.add_argument("--perangkat", default="cpu laptop")
     args = ap.parse_args()
+
+    if args.simulasi:
+        os.environ["TIM11_DATA_MODE"] = "simulasi"
+        os.environ["TIM11_DATA_MANIFEST"] = "sesi_simulasi_tim11/MANIFEST.json"
 
     t0 = time.time()
     pred_val, pred_test = latih_dan_prediksi(args.seed, args.final)
     durasi = time.time() - t0
-    out = AKAR / "results" / NIM
+    out = AKAR / "results" / NIM / ("simulasi" if args.simulasi else "")
     out.mkdir(parents=True, exist_ok=True)
     np.save(out / "pred_val.npy", pred_val)
     cmd = [
@@ -149,6 +154,8 @@ def main() -> None:
     if pred_test is not None:
         np.save(out / "pred_test.npy", pred_test)
         cmd += ["--pred-test", str(out / "pred_test.npy")]
+    if args.simulasi:
+        cmd += ["--out", str(out / "metrics.json")]
     env = os.environ.copy()
     env.setdefault("PYTHONIOENCODING", "utf-8")
     subprocess.run(cmd, check=True, cwd=AKAR, env=env)

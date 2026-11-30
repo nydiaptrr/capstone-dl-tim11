@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import bisect
 import csv
+import os
 from pathlib import Path
 
 import numpy as np
@@ -93,8 +94,95 @@ def balik_normalisasi(X: np.ndarray) -> np.ndarray:
     return np.clip(np.asarray(X, dtype=np.float32) * _STD_LATIH + _MEAN_LATIH, 0.0, 1.0)
 
 
+def _citra_simulasi(baris: dict[str, str]) -> np.ndarray:
+    """Render satu frame sintetis setelah detik pertama untuk smoke test alur model."""
+    from PIL import ImageDraw
+
+    kondisi = baris["pintu"].strip().lower()
+    if kondisi not in KELAS:
+        raise ValueError(f"Label simulasi tidak dikenal: {kondisi!r}")
+
+    # Render pada ukuran kamera meja, lalu pakai ROI dan resize yang sama dengan data primer.
+    terang = int(baris["lampu"]) > 0
+    latar = (166, 176, 184) if terang else (87, 94, 101)
+    meja = (177, 146, 106) if terang else (100, 80, 60)
+    panel = (178, 128, 75) if terang else (108, 75, 43)
+    tepi = (65, 45, 30)
+    gambar = Image.new("RGB", (640, 480), latar)
+    gambar_draw = ImageDraw.Draw(gambar)
+    gambar_draw.rectangle((0, 385, 639, 479), fill=meja)
+
+    kiri, kanan, atas, bawah = 302, 523, 116, 374
+    tengah = (kiri + kanan) // 2
+    celah = {"tutup": 2, "buka sedikit": 22, "buka setengah": 82, "buka penuh": 142}[kondisi]
+    gambar_draw.rectangle((kiri, atas, kanan, bawah), fill=(48, 38, 30), outline=tepi, width=5)
+    gambar_draw.polygon(
+        [(kiri, atas), (tengah - celah // 2, atas + 8), (tengah - celah // 2, bawah - 5), (kiri, bawah)],
+        fill=panel,
+        outline=tepi,
+    )
+    gambar_draw.polygon(
+        [(tengah + celah // 2, atas + 8), (kanan, atas), (kanan, bawah), (tengah + celah // 2, bawah - 5)],
+        fill=panel,
+        outline=tepi,
+    )
+    # Garis tepi kotak memberi konteks yang sama, tanpa menyisipkan tangan/partisipan.
+    gambar_draw.rectangle((kiri, atas, kanan, bawah), outline=tepi, width=5)
+    potong = gambar.crop(ROI).resize(UKURAN, Image.Resampling.BILINEAR)
+    return np.asarray(potong, dtype=np.float32).transpose(2, 0, 1) / 255.0
+
+
+def _muat_simulasi():
+    """Muat kondisi dari meja.py dan render citra sintetis untuk uji jalur end-to-end."""
+    path = manifest.AKAR / "sesi_simulasi_tim11" / "kondisi_simulasi.csv"
+    baris = _baca_csv(path)
+    wajib = {"id_kondisi", "partisipan", "pintu", "lampu", "pengulangan"}
+    if not baris or not wajib.issubset(baris[0]):
+        raise ValueError("CSV simulasi harus memuat id_kondisi, partisipan, pintu, lampu, pengulangan")
+
+    trainval = [r for r in baris if r["partisipan"] != PARTISIPAN_UJI]
+    baris_uji = [r for r in baris if r["partisipan"] == PARTISIPAN_UJI]
+    if not trainval or not baris_uji:
+        raise ValueError(f"Simulasi harus memuat partisipan latih dan partisipan uji {PARTISIPAN_UJI}")
+    tr_idx, va_idx = split.indeks(len(trainval), porsi_val=0.1, seed=split.SEED_SPLIT)
+    ids_train = {trainval[i]["id_kondisi"] for i in tr_idx}
+    ids_val = {trainval[i]["id_kondisi"] for i in va_idx}
+
+    subset = {"train": ([], []), "val": ([], []), "test": ([], [])}
+    for r in baris:
+        label = r["pintu"].strip().lower()
+        if label not in KELAS:
+            raise ValueError(f"Label simulasi tidak dikenal: {r['pintu']!r}")
+        if r["partisipan"] == PARTISIPAN_UJI:
+            nama = "test"
+        elif r["id_kondisi"] in ids_val:
+            nama = "val"
+        elif r["id_kondisi"] in ids_train:
+            nama = "train"
+        else:
+            raise AssertionError(f"Kondisi simulasi tidak masuk subset: {r['id_kondisi']}")
+        subset[nama][0].append(_citra_simulasi(r))
+        subset[nama][1].append(KELAS[label])
+
+    if not all(subset[k][0] for k in subset):
+        raise ValueError(f"Subset simulasi kosong: { {k: len(v[0]) for k, v in subset.items()} }")
+    Xtr, ytr = np.stack(subset["train"][0]), np.asarray(subset["train"][1], dtype=np.int64)
+    Xva, yva = np.stack(subset["val"][0]), np.asarray(subset["val"][1], dtype=np.int64)
+    Xte, yte = np.stack(subset["test"][0]), np.asarray(subset["test"][1], dtype=np.int64)
+    Xtr, Xva, Xte = _normalisasi_latih(Xtr, Xva, Xte)
+    print(
+        f"MODE SIMULASI SINTETIS: {len(baris)} kondisi; "
+        f"frame latih/validasi/uji={len(Xtr)}/{len(Xva)}/{len(Xte)}",
+        flush=True,
+    )
+    return Xtr, ytr, Xva, yva, Xte, yte
+
+
 def muat():
     """Baca, crop, labeli, dan split frame kamera yang waktunya berada di kondisi eksperimen."""
+    if os.environ.get("TIM11_DATA_MODE", "primer").strip().lower() == "simulasi":
+        return _muat_simulasi()
+
     label = _baca_csv(FOLDER_SESI / "label.csv")
     indeks = _baca_csv(INDEKS_KAMERA)
     if not label or not indeks:
