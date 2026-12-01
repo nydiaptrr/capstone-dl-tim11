@@ -1,0 +1,17 @@
+{
+  "status": "berhasil",
+  "jenis": "uji_pipeline_run_sintetis",
+  "seed": 1,
+  "epoch": 20,
+  "data": "sintetis",
+  "jumlah_train": 8,
+  "jumlah_validasi": 4,
+  "jumlah_test": 4,
+  "bentuk_prediksi_validasi": [
+    4
+  ],
+  "bentuk_prediksi_test": [
+    4
+  ],
+  "durasi_detik": 5.69
+}
