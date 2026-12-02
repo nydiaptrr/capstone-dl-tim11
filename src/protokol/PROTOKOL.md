@@ -33,8 +33,11 @@ Lokasi sesi, versi, dan daftar berkas yang dipakai dicatat di `data/MANIFEST.jso
   lalu ubah ke RGB 224×224. ROI dipusatkan pada kotak dan sama untuk semua citra/model.
 - Selama kondisi, pintu diatur sebelum kondisi dimulai dan tangan/badan/bayangan partisipan berada
   di luar bingkai. Pantulan lampu pada pintu diperiksa sebagai potensi petunjuk palsu.
-- Pada hari pengambilan data, pastikan setiap partisipan memiliki 64 kondisi. Periksa beberapa
-  citra tengah kondisi `tutup` secara acak untuk memastikan pintu tampak tertutup rapat.
+- Pemeriksaan mutu memakai kolom desain yang tersedia: pastikan setiap partisipan memiliki 64
+  kondisi dan label `pintu`, `lampu`, serta `ulangan` sesuai rancangan. Karena tidak ada sensor
+  pintu, `pintu_awal`/`pintu_akhir` kosong dan tidak dipakai untuk mensyaratkan nilai nol. Periksa
+  beberapa frame tengah yang berlabel `pintu=tutup` secara acak secara visual; catat ID/frame,
+  kesesuaian tampilan, dan tindak lanjut untuk setiap ketidakcocokan di `data/CATATAN-SESI.md`.
 
 ## Pembagian data dan evaluasi
 
