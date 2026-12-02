@@ -1,0 +1,53 @@
+{
+  "status": "berhasil",
+  "jenis": "evaluasi_simulasi_sintetis",
+  "seed": 1,
+  "epoch": 20,
+  "data": "sintetis",
+  "jumlah_train": 8,
+  "jumlah_validasi": 4,
+  "jumlah_test": 4,
+  "label_validasi": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "prediksi_validasi": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "accuracy": 0.25,
+  "macro_precision": 0.0625,
+  "macro_recall": 0.25,
+  "macro_f1": 0.1,
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "durasi_detik": 5.75
+}
