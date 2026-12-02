@@ -1,0 +1,11 @@
+MODE SIMULASI SINTETIS: 256 kondisi; frame latih/validasi/uji=173/19/64
+epoch 1/8  val_loss=0.9580
+epoch 2/8  val_loss=0.6941
+epoch 3/8  val_loss=0.4476
+epoch 4/8  val_loss=0.3283
+epoch 5/8  val_loss=0.1694
+epoch 6/8  val_loss=0.0799
+epoch 7/8  val_loss=0.0482
+epoch 8/8  val_loss=0.0313
+MODE SIMULASI SINTETIS: 256 kondisi; frame latih/validasi/uji=173/19/64
+{"val_acc": 1.0, "val_macro_f1": 1.0} → results\123450029\simulasi\metrics.json

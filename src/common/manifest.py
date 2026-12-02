@@ -13,16 +13,27 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 AKAR = Path(__file__).resolve().parents[2]
 MANIFEST = AKAR / "data" / "MANIFEST.json"
 
 
+def _jalur_manifest() -> Path:
+    """Pilih manifest alternatif hanya bila run eksplisit meminta mode simulasi."""
+    pilihan = os.environ.get("TIM11_DATA_MANIFEST")
+    if not pilihan:
+        return MANIFEST
+    path = Path(pilihan)
+    return path if path.is_absolute() else AKAR / path
+
+
 def baca() -> dict:
-    if not MANIFEST.exists():
-        raise FileNotFoundError("data/MANIFEST.json belum ada; isi pada Sprint 0 (lihat README).")
-    m = json.loads(MANIFEST.read_text("utf-8"))
+    path = _jalur_manifest()
+    if not path.exists():
+        raise FileNotFoundError(f"Berkas manifest tidak ditemukan: {path}")
+    m = json.loads(path.read_text("utf-8"))
     if not isinstance(m.get("berkas"), list) or not m["berkas"]:
         raise ValueError("MANIFEST.json: 'berkas' wajib daftar jalur berkas data.")
     return m
