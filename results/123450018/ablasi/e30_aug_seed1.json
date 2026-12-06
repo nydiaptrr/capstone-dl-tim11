@@ -1,0 +1,41 @@
+{
+  "nama": "e30_aug",
+  "seed": 1,
+  "augmentasi": true,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 30,
+  "lipat": null,
+  "n_train": 348,
+  "durasi_detik": 99.7,
+  "n_val": 37,
+  "f1_makro": 0.262632,
+  "akurasi": 0.324324,
+  "galat_tingkat": 1.4054,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      2,
+      0,
+      6,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      8
+    ],
+    [
+      1,
+      0,
+      8,
+      2
+    ],
+    [
+      6,
+      0,
+      0,
+      2
+    ]
+  ]
+}

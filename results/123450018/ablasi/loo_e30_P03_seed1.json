@@ -1,0 +1,41 @@
+{
+  "nama": "loo_e30_P03",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 30,
+  "lipat": "P03",
+  "n_train": 257,
+  "durasi_detik": 55.8,
+  "n_val": 128,
+  "f1_makro": 0.167536,
+  "akurasi": 0.226562,
+  "galat_tingkat": 1.3594,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      2,
+      0,
+      9,
+      21
+    ],
+    [
+      0,
+      0,
+      12,
+      20
+    ],
+    [
+      0,
+      0,
+      9,
+      23
+    ],
+    [
+      2,
+      0,
+      12,
+      18
+    ]
+  ]
+}

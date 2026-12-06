@@ -1,0 +1,41 @@
+{
+  "nama": "e30",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 30,
+  "lipat": null,
+  "n_train": 348,
+  "durasi_detik": 80.2,
+  "n_val": 37,
+  "f1_makro": 0.227896,
+  "akurasi": 0.378378,
+  "galat_tingkat": 0.8919,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      0,
+      1,
+      7,
+      0
+    ],
+    [
+      0,
+      3,
+      6,
+      1
+    ],
+    [
+      0,
+      0,
+      11,
+      0
+    ],
+    [
+      0,
+      2,
+      6,
+      0
+    ]
+  ]
+}

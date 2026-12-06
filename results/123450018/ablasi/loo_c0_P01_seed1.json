@@ -1,0 +1,41 @@
+{
+  "nama": "loo_c0_P01",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 8,
+  "lipat": "P01",
+  "n_train": 256,
+  "durasi_detik": 25.0,
+  "n_val": 129,
+  "f1_makro": 0.209316,
+  "akurasi": 0.24031,
+  "galat_tingkat": 1.3488,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      2,
+      5,
+      8,
+      17
+    ],
+    [
+      1,
+      4,
+      6,
+      22
+    ],
+    [
+      1,
+      14,
+      7,
+      10
+    ],
+    [
+      2,
+      7,
+      5,
+      18
+    ]
+  ]
+}
