@@ -93,7 +93,7 @@ def latih_dan_prediksi(seed: int, final: bool, augmentasi: bool, offset_awal: fl
         Xtr, ytr, Xva, yva = muat_s2(offset_awal, lipat, geser)
         Xte = None
     else:
-        Xtr, ytr, Xva, yva, Xte, _ = data.muat()
+        Xtr, ytr, Xva, yva, Xte, _ = data.muat(include_test=final)
     print(f"n_train={len(Xtr)} n_val={len(Xva)}", flush=True)
 
     mean, std = statistik_kanal(Xtr)

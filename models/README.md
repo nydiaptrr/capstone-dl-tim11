@@ -14,7 +14,8 @@ Yang wajib dilakukan `run.py`:
 1. Memuat data lewat `src.common.split.muat_split()` (jangan membuat split sendiri).
 2. Menetapkan seed dari argumen `--seed` ke NumPy dan PyTorch (`torch.manual_seed`).
 3. Menulis prediksi validasi ke `results/<nim>/pred_val.npy` (array int label 0–9, panjang 6.000).
-   Dengan `--final`, juga `results/<nim>/pred_test.npy` (panjang 10.000) dari `src.common.data.muat("test")`.
+   Dengan `--final`, loader membaca blok uji P04 secara eksplisit lewat `data.muat(include_test=True)`
+   dan runner menyimpan `results/<nim>/pred_test.npy`. Tanpa `--final`, P04 tidak dibaca.
 4. Memanggil penilai dosen, bukan menghitung metrik sendiri:
 
    ```python

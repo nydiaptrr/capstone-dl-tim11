@@ -2,10 +2,11 @@
 
 Kontrak penilai:
     TUGAS = "klasifikasi"
-    muat() -> (X_train, y_train, X_val, y_val, X_test, y_test)
+    muat(include_test=False) -> (X_train, y_train, X_val, y_val, None, None)
 
 X dikembalikan sebagai float32 [N, C, H, W] yang dinormalisasi memakai rerata/simpangan
 baku kanal dari data latih saja. Split validasi dilakukan per kondisi; P04 menjadi uji.
+Data citra P04 tidak dibaca kecuali pemanggil final meminta ``include_test=True``.
 """
 from __future__ import annotations
 
@@ -43,6 +44,86 @@ KELAS = {
 
 _MEAN_LATIH: np.ndarray | None = None
 _STD_LATIH: np.ndarray | None = None
+
+# Koreksi A0/A1 Sprint 2. A1 adalah bawaan untuk semua jalur; A0 mereproduksi
+# jendela Sprint 1. Override offset/geser hanya dipakai oleh ablation khusus.
+PENYELARASAN_DEFAULT = "sesudah"
+JENDELA_SEBELUM_DETIK = (1.0, None)
+JENDELA_SESUDAH_DETIK = (9.5, 12.5)
+
+
+def _rentang_label(
+    baris: dict[str, str], penyelarasan: str, *, offset_awal: float | None = None, geser: float = 0.0
+) -> tuple[float, float]:
+    """Jendela kamera untuk koreksi bersama atau override ablation yang tercatat."""
+    mulai = float(baris["t_mulai_host"])
+    selesai = float(baris["t_selesai_host"])
+    if offset_awal is not None:
+        return mulai + offset_awal + geser, selesai + geser
+    mode = penyelarasan.strip().lower()
+    if mode == "sebelum":
+        return mulai + JENDELA_SEBELUM_DETIK[0], selesai
+    if mode == "sesudah":
+        kiri, kanan = JENDELA_SESUDAH_DETIK
+        return mulai + kiri, mulai + kanan
+    raise ValueError("TIM11_LABEL_ALIGNMENT harus bernilai 'sebelum' atau 'sesudah'")
+
+
+def _bagi_kondisi(label: list[dict[str, str]]) -> tuple[set[str], set[str], set[str]]:
+    """Split ID kondisi deterministik: P04 uji, validasi per kondisi, sisanya latih."""
+    dev = [r for r in label if r["partisipan"] != PARTISIPAN_UJI]
+    test = [r for r in label if r["partisipan"] == PARTISIPAN_UJI]
+    if not dev or not test:
+        raise ValueError(f"label.csv harus memuat partisipan uji {PARTISIPAN_UJI} dan partisipan latih")
+    idx_train, idx_val = split.indeks(len(dev), porsi_val=0.1, seed=split.SEED_SPLIT)
+    ids_train = {dev[i]["no"] for i in idx_train}
+    ids_val = {dev[i]["no"] for i in idx_val}
+    ids_test = {r["no"] for r in test}
+    if ids_train & ids_val or ids_train & ids_test or ids_val & ids_test:
+        raise AssertionError("ID kondisi bocor antarsubset")
+    participants_dev = {r["partisipan"] for r in dev if r["no"] in ids_train | ids_val}
+    participants_test = {r["partisipan"] for r in test}
+    if participants_dev & participants_test:
+        raise AssertionError("Partisipan uji muncul di latih/validasi")
+    return ids_train, ids_val, ids_test
+
+
+def _pasangkan_frame(
+    label: list[dict[str, str]],
+    indeks: list[dict[str, str]],
+    penyelarasan: str,
+    *,
+    label_acuan: list[dict[str, str]] | None = None,
+    kecualikan_partisipan: set[str] | None = None,
+    offset_awal: float | None = None,
+    geser: float = 0.0,
+) -> list[tuple[float, dict[str, str], dict[str, str]]]:
+    """Cocokkan frame ke tepat satu ID kondisi dan segel blok peserta uji."""
+    if penyelarasan.strip().lower() not in {"sebelum", "sesudah"}:
+        raise ValueError("TIM11_LABEL_ALIGNMENT harus bernilai 'sebelum' atau 'sesudah'")
+    frames = sorted(indeks, key=lambda f: float(f["t_host"]))
+    waktu = [float(f["t_host"]) for f in frames]
+    acuan = sorted(label_acuan or label, key=lambda r: float(r["t_mulai_host"]))
+    mulai_acuan = [float(r["t_mulai_host"]) for r in acuan]
+    diblokir = kecualikan_partisipan or set()
+    hasil = []
+    pemilik_frame: dict[str, str] = {}
+    for row in label:
+        kiri, kanan = _rentang_label(row, penyelarasan, offset_awal=offset_awal, geser=geser)
+        i_awal, i_akhir = bisect.bisect_left(waktu, kiri), bisect.bisect_left(waktu, kanan)
+        for i in range(i_awal, i_akhir):
+            actual_idx = bisect.bisect_right(mulai_acuan, waktu[i]) - 1
+            if actual_idx >= 0:
+                actual = acuan[actual_idx]
+                if waktu[i] < float(actual["t_selesai_host"]) and actual["partisipan"] in diblokir:
+                    continue
+            frame = frames[i]
+            prior = pemilik_frame.get(frame["berkas"])
+            if prior is not None and prior != row["no"]:
+                raise ValueError(f"Frame {frame['berkas']} masuk jendela dua kondisi: {prior} dan {row['no']}")
+            pemilik_frame[frame["berkas"]] = row["no"]
+            hasil.append((waktu[i], frame, row))
+    return sorted(hasil, key=lambda item: item[0])
 
 
 def _baca_csv(path: Path) -> list[dict[str, str]]:
@@ -186,8 +267,8 @@ def _muat_simulasi():
     return Xtr, ytr, Xva, yva, Xte, yte
 
 
-def muat():
-    """Baca, crop, labeli, dan split frame kamera yang waktunya berada di kondisi eksperimen."""
+def muat(*, include_test: bool = False):
+    """Muat data sesuai protokol; citra P04 hanya dibaca pada evaluasi final eksplisit."""
     if os.environ.get("TIM11_DATA_MODE", "primer").strip().lower() == "simulasi":
         return _muat_simulasi()
 
@@ -201,47 +282,29 @@ def muat():
     if not wajib_label.issubset(label[0]) or not wajib_indeks.issubset(indeks[0]):
         raise ValueError("Kolom label/indeks tidak sesuai format sesi meja")
 
-    # Setiap kondisi utuh berada di satu subset, agar frame berdekatan tidak bocor.
-    kondisi_latihval = [r for r in label if r["partisipan"] != PARTISIPAN_UJI]
-    if not kondisi_latihval or not any(r["partisipan"] == PARTISIPAN_UJI for r in label):
-        raise ValueError(f"label.csv harus memuat partisipan uji {PARTISIPAN_UJI} dan partisipan latih")
-    tr_idx, va_idx = split.indeks(len(kondisi_latihval), porsi_val=0.1, seed=split.SEED_SPLIT)
-    id_latih = {kondisi_latihval[i]["no"] for i in tr_idx}
-    id_val = {kondisi_latihval[i]["no"] for i in va_idx}
-    id_uji = {r["no"] for r in label if r["partisipan"] == PARTISIPAN_UJI}
+    id_latih, id_val, _ = _bagi_kondisi(label)
+    penyelarasan = os.environ.get("TIM11_LABEL_ALIGNMENT", PENYELARASAN_DEFAULT).strip().lower()
+    if penyelarasan not in {"sebelum", "sesudah"}:
+        raise ValueError("TIM11_LABEL_ALIGNMENT harus bernilai 'sebelum' atau 'sesudah'")
+    print(f"PENYELARASAN LABEL: {penyelarasan}", flush=True)
 
-    # Tegaskan tidak ada kondisi/partisipan uji yang masuk subset pengembangan.
-    if id_latih & id_val or id_latih & id_uji or id_val & id_uji:
-        raise AssertionError("ID kondisi bocor antarsubset")
-    part_latih = {r["partisipan"] for r in kondisi_latihval if r["no"] in id_latih}
-    part_val = {r["partisipan"] for r in kondisi_latihval if r["no"] in id_val}
-    part_uji = {r["partisipan"] for r in label if r["no"] in id_uji}
-    if (part_latih | part_val) & part_uji:
-        raise AssertionError("Partisipan muncul di data latih/validasi dan uji sekaligus")
-
-    # Jendela Sprint 1 tetap [mulai+1, selesai). Ablasi bingkai_akhir memilih satu frame terakhir per kondisi.
+    # Jendela khusus model (mis. Transformer J1) berlaku di dalam alignment aktif.
     jendela = os.environ.get("TIM11_DATA_WINDOW", "sprint1").strip().lower()
     if jendela not in {"sprint1", "bingkai_akhir"}:
         raise ValueError(f"Jendela data tidak dikenal: {jendela!r}")
     print(f"JENDELA DATA PRIMER: {jendela}", flush=True)
-    label_urut = sorted(label, key=lambda r: float(r["t_mulai_host"]))
-    mulai = [float(r["t_mulai_host"]) for r in label_urut]
-    akhir = [float(r["t_selesai_host"]) for r in label_urut]
     kumpulan: dict[str, tuple[list[np.ndarray], list[int]]] = {
         "train": ([], []), "val": ([], []), "test": ([], [])
     }
     kondisi_dengan_frame: set[str] = set()
-    kandidat_frame: list[tuple[float, dict[str, str], dict[str, str]]] = []
-
-    for frame in indeks:
-        t = float(frame["t_host"])
-        i = bisect.bisect_right(mulai, t) - 1
-        if i < 0:
-            continue
-        row = label_urut[i]
-        if not (t >= mulai[i] + 1.0 and t < akhir[i]):
-            continue
-        kandidat_frame.append((t, frame, row))
+    label_diproses = label if include_test else [r for r in label if r["partisipan"] != PARTISIPAN_UJI]
+    kandidat_frame = _pasangkan_frame(
+        label_diproses,
+        indeks,
+        penyelarasan,
+        label_acuan=label,
+        kecualikan_partisipan=set() if include_test else {PARTISIPAN_UJI},
+    )
 
     if jendela == "bingkai_akhir":
         terakhir: dict[str, tuple[float, dict[str, str], dict[str, str]]] = {}
@@ -267,19 +330,24 @@ def muat():
         ys.append(KELAS[nama_kelas])
         kondisi_dengan_frame.add(row["no"])
 
-    kondisi_tanpa_frame = {r["no"] for r in label} - kondisi_dengan_frame
+    kondisi_tanpa_frame = {r["no"] for r in label_diproses} - kondisi_dengan_frame
     if kondisi_tanpa_frame:
         contoh = ", ".join(sorted(kondisi_tanpa_frame)[:5])
-        raise ValueError(f"Kondisi tanpa citra setelah buang 1 detik: {contoh}")
+        raise ValueError(f"Kondisi tanpa citra pada penyelarasan {penyelarasan}: {contoh}")
 
-    if not all(kumpulan[k][0] for k in kumpulan):
+    subset_wajib = ("train", "val", "test") if include_test else ("train", "val")
+    if not all(kumpulan[k][0] for k in subset_wajib):
         jumlah = {k: len(v[0]) for k, v in kumpulan.items()}
         raise ValueError(f"Ada subset tanpa citra cocok; jumlah frame: {jumlah}")
 
     X_train, y_train = np.stack(kumpulan["train"][0]), np.asarray(kumpulan["train"][1], dtype=np.int64)
     X_val, y_val = np.stack(kumpulan["val"][0]), np.asarray(kumpulan["val"][1], dtype=np.int64)
-    X_test, y_test = np.stack(kumpulan["test"][0]), np.asarray(kumpulan["test"][1], dtype=np.int64)
+    if include_test:
+        X_test = np.stack(kumpulan["test"][0])
+        y_test = np.asarray(kumpulan["test"][1], dtype=np.int64)
+        X_train, X_val, X_test = _normalisasi_latih(X_train, X_val, X_test)
+    else:
+        X_test = y_test = None
+        X_train, X_val = _normalisasi_latih(X_train, X_val)
     del kumpulan
-
-    X_train, X_val, X_test = _normalisasi_latih(X_train, X_val, X_test)
     return X_train, y_train, X_val, y_val, X_test, y_test
