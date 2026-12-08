@@ -1,7 +1,6 @@
-"""Transformer encoder kecil untuk klasifikasi citra pintu 224x224.
 
-    python models/123450029/run.py --seed 1 [--final]
-"""
+"""Transformer encoder kecil untuk klasifikasi citra pintu 224x224."""
+
 from __future__ import annotations
 
 import argparse
@@ -15,7 +14,8 @@ import numpy as np
 
 AKAR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR))
-from src.protokol import data  # noqa: E402
+
+from src.protokol import data
 
 NIM = Path(__file__).resolve().parent.name
 JALUR = "trf"
@@ -34,7 +34,6 @@ def bangun_model():
         def __init__(self):
             super().__init__()
             dim = 64
-            # 224x224 dibagi menjadi patch 16x16: 14x14 token citra.
             self.patch = nn.Conv2d(3, dim, kernel_size=16, stride=16)
             self.cls = nn.Parameter(torch.zeros(1, 1, dim))
             self.pos = nn.Parameter(torch.zeros(1, 197, dim))
@@ -63,7 +62,6 @@ def bangun_model():
 
 
 def augmentasi_ringan(x):
-    """Geser/skala dan perubahan kecerahan ringan pada citra RGB skala 0–1."""
     import torch
     import torch.nn.functional as F
 
@@ -81,7 +79,7 @@ def augmentasi_ringan(x):
     return (hasil * terang + bias).clamp_(0.0, 1.0)
 
 
-def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -> tuple[np.ndarray, np.ndarray | None]:
+def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False):
     import torch
     from torch import nn
     from torch.utils.data import DataLoader, TensorDataset
@@ -91,6 +89,7 @@ def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -
     torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
 
     Xtr, ytr, Xva, yva, Xte, _ = data.muat(include_test=final)
+
     if Xtr.ndim != 4 or tuple(Xtr.shape[1:]) != (3, 224, 224):
         raise ValueError(f"Bentuk X latih harus [N,3,224,224], didapat {Xtr.shape}")
     if Xva.ndim != 4 or tuple(Xva.shape[1:]) != (3, 224, 224):
@@ -103,6 +102,7 @@ def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
     loss_fn = nn.CrossEntropyLoss()
     generator = torch.Generator().manual_seed(seed)
+
     train_set = TensorDataset(
         torch.from_numpy(np.asarray(Xtr, dtype=np.float32)),
         torch.from_numpy(np.asarray(ytr, dtype=np.int64)),
@@ -114,15 +114,19 @@ def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -
     best_loss = float("inf")
     best_state = None
     t0 = time.time()
+
     for epoch in range(EPOCH):
         model.train()
+
         for xb, yb in loader:
             optimizer.zero_grad(set_to_none=True)
             xb = xb.to(device)
+
             if pakai_augmentasi:
                 mentah = torch.from_numpy(data.balik_normalisasi(xb.numpy())).to(device)
                 mentah = augmentasi_ringan(mentah)
                 xb = torch.from_numpy(data.normalisasi_pakai_latih(mentah.numpy())).to(device)
+
             loss = loss_fn(model(xb), yb.to(device))
             loss.backward()
             optimizer.step()
@@ -130,50 +134,58 @@ def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -
         model.eval()
         with torch.no_grad():
             val_loss = float(loss_fn(model(x_val), y_val).item())
+
         print(f"epoch {epoch + 1}/{EPOCH}  val_loss={val_loss:.4f}", flush=True)
+
         if val_loss < best_loss:
             best_loss = val_loss
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+
         if time.time() - t0 > BATAS_DETIK:
             print("Batas waktu tercapai; memakai checkpoint validasi terbaik.", flush=True)
             break
 
     if best_state is None:
         raise RuntimeError("Pelatihan tidak menghasilkan checkpoint")
+
     model.load_state_dict(best_state)
     model.eval()
+
     with torch.no_grad():
         pred_val = model(x_val).argmax(dim=1).cpu().numpy().astype(np.int64)
         pred_test = None
+
         if final and Xte is not None and len(Xte):
             x_test = torch.from_numpy(np.asarray(Xte, dtype=np.float32)).to(device)
             pred_test = model(x_test).argmax(dim=1).cpu().numpy().astype(np.int64)
+
     return pred_val, pred_test
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--final", action="store_true", help="gunakan hanya saat evaluasi uji sprint terakhir")
-    ap.add_argument("--simulasi", action="store_true", help="uji jalur con citra sintetis dari kondisi meja.py")
-    ap.add_argument("--ablation", choices=("C0", "C1", "J0", "J1"), help="jalankan satu variasi Sprint 2 seed tunggal")
-    ap.add_argument("--sprint2-final", action="store_true", help="simpan seed konfigurasi akhir Sprint 2 terpisah")
-    ap.add_argument("--augmentasi", choices=("tidak", "ringan"), help="augmentasi untuk konfigurasi akhir Sprint 2")
-    ap.add_argument("--jendela", choices=("sprint1", "bingkai_akhir"), help="jendela data untuk konfigurasi akhir Sprint 2")
+    ap.add_argument("--final", action="store_true")
+    ap.add_argument("--simulasi", action="store_true")
+    ap.add_argument("--ablation", choices=("C0", "C1", "J0", "J1"))
+    ap.add_argument("--sprint2-final", action="store_true")
+    ap.add_argument("--augmentasi", choices=("tidak", "ringan"))
+    ap.add_argument("--jendela", choices=("sprint1", "bingkai_akhir"))
     ap.add_argument("--perangkat", default="cpu laptop")
     args = ap.parse_args()
 
     if args.ablation and args.sprint2_final:
         ap.error("Pilih --ablation atau --sprint2-final, bukan keduanya")
     if args.ablation and (args.augmentasi is not None or args.jendela is not None):
-        ap.error("--ablation sudah menentukan satu faktor; jangan gabungkan --augmentasi/--jendela")
+        ap.error("--ablation sudah menentukan satu faktor")
     if args.final and (args.ablation or args.sprint2_final):
-        ap.error("Sprint 2 tidak menjalankan evaluasi test; jangan pakai --final")
+        ap.error("Sprint 2 tidak menjalankan evaluasi test")
     if args.simulasi and (args.ablation or args.sprint2_final):
-        ap.error("Ablation Sprint 2 harus memakai data primer, bukan --simulasi")
+        ap.error("Ablation Sprint 2 harus memakai data primer")
 
     folder_sprint2 = None
     pakai_augmentasi = False
+
     if args.ablation:
         folder_sprint2 = f"ablation_{args.ablation}"
         if args.ablation == "C1":
@@ -199,29 +211,50 @@ def main() -> None:
         os.environ["TIM11_DATA_WINDOW"] = jendela
 
     if folder_sprint2:
-        print(f"SPRINT2: folder={folder_sprint2} jendela={jendela} augmentasi={pakai_augmentasi}", flush=True)
+        print(
+            f"SPRINT2: folder={folder_sprint2} jendela={jendela} augmentasi={pakai_augmentasi}",
+            flush=True,
+        )
+
     t0 = time.time()
     pred_val, pred_test = latih_dan_prediksi(args.seed, args.final, pakai_augmentasi)
     durasi = time.time() - t0
+
     if args.simulasi:
         out = AKAR / "results" / NIM / "simulasi"
     elif folder_sprint2:
         out = AKAR / "results" / NIM / "sprint2" / folder_sprint2 / f"seed_{args.seed}"
     else:
-        out = AKAR / "results" / NIM
+        out = AKAR / "results" / NIM / f"seed_{args.seed}"
+
     out.mkdir(parents=True, exist_ok=True)
-    np.save(out / "pred_val.npy", pred_val)
+    path_pred_val = out / "pred_val.npy"
+    path_metrics = out / "metrics.json"
+
+    if not args.simulasi and not folder_sprint2:
+        if path_pred_val.exists() or path_metrics.exists():
+            raise FileExistsError(f"Hasil seed {args.seed} sudah ada: {out}")
+
+    np.save(path_pred_val, pred_val)
+
     cmd = [
-        sys.executable, "-m", "src.common.evaluate", "--nim", NIM,
-        "--model", JALUR, "--seed", str(args.seed),
-        "--pred-val", str(out / "pred_val.npy"), "--durasi", f"{durasi:.1f}",
+        sys.executable, "-m", "src.common.evaluate",
+        "--nim", NIM,
+        "--model", JALUR,
+        "--seed", str(args.seed),
+        "--pred-val", str(path_pred_val),
+        "--durasi", f"{durasi:.1f}",
         "--perangkat", args.perangkat,
     ]
+
     if pred_test is not None:
-        np.save(out / "pred_test.npy", pred_test)
-        cmd += ["--pred-test", str(out / "pred_test.npy")]
-    if args.simulasi or folder_sprint2:
-        cmd += ["--out", str(out / "metrics.json")]
+        path_pred_test = out / "pred_test.npy"
+        np.save(path_pred_test, pred_test)
+        cmd += ["--pred-test", str(path_pred_test)]
+
+    if args.simulasi or folder_sprint2 or not args.simulasi:
+        cmd += ["--out", str(path_metrics)]
+
     env = os.environ.copy()
     env.setdefault("PYTHONIOENCODING", "utf-8")
     subprocess.run(cmd, check=True, cwd=AKAR, env=env)

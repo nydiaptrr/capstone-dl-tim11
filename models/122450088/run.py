@@ -1,7 +1,6 @@
-"""Kerangka run.py anggota. Salin folder ini menjadi models/<nim>/ lalu isi bagian MODEL.
 
-    python models/<nim>/run.py --seed 1 [--final]
-"""
+"""Autoencoder untuk klasifikasi citra."""
+
 from __future__ import annotations
 
 import argparse
@@ -38,7 +37,6 @@ def siapkan_citra(X):
     if X.shape[1] not in (1, 3, 4):
         raise ValueError(f"Jumlah channel tidak didukung: {X.shape}")
 
-    # src.protokol.data.muat sudah menerapkan standardisasi kanal dari data latih.
     return torch.tensor(X, dtype=torch.float32)
 
 
@@ -60,9 +58,7 @@ class Autoencoder(nn.Module):
         )
 
         self.latent = nn.Linear(128 * 7 * 7, 128)
-
         self.classifier = nn.Linear(128, jumlah_kelas)
-
         self.decoder_input = nn.Linear(128, 128 * 7 * 7)
 
         self.decoder = nn.Sequential(
@@ -74,8 +70,6 @@ class Autoencoder(nn.Module):
             nn.ReLU(),
             nn.ConvTranspose2d(32, 16, 4, 2, 1),
             nn.ReLU(),
-            # Citra sudah distandardisasi dan dapat bernilai negatif; keluaran linear
-            # memungkinkan decoder merekonstruksi skala yang sama dengan masukannya.
             nn.ConvTranspose2d(16, channels, 4, 2, 1)
         )
 
@@ -103,23 +97,23 @@ def latih_dan_prediksi(seed: int, final: bool):
     X_val = siapkan_citra(Xva)
 
     y_train = torch.tensor(np.asarray(ytr), dtype=torch.long)
-    y_val = torch.tensor(np.asarray(yva), dtype=torch.long)
 
     jumlah_kelas = len(np.unique(y_train.numpy()))
     channels = X_train.shape[1]
 
     model = Autoencoder(channels, jumlah_kelas)
-
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
     loss_rekonstruksi = nn.MSELoss()
     loss_klasifikasi = nn.CrossEntropyLoss()
 
     dataset = TensorDataset(X_train, y_train)
-    loader = DataLoader(dataset, batch_size=32, shuffle=True)
+    generator = torch.Generator().manual_seed(seed)
+    loader = DataLoader(dataset, batch_size=32, shuffle=True, generator=generator)
 
     for epoch in range(20):
         model.train()
+        total_loss = 0.0
 
         for citra, label in loader:
             optimizer.zero_grad()
@@ -128,11 +122,13 @@ def latih_dan_prediksi(seed: int, final: bool):
 
             loss_ae = loss_rekonstruksi(hasil_rekonstruksi, citra)
             loss_cls = loss_klasifikasi(prediksi, label)
-
             loss = loss_ae + loss_cls
 
             loss.backward()
             optimizer.step()
+            total_loss += loss.item()
+
+        print(f"Epoch {epoch + 1}/20 - Loss: {total_loss / len(loader):.4f}", flush=True)
 
     model.eval()
 
@@ -142,7 +138,7 @@ def latih_dan_prediksi(seed: int, final: bool):
 
         pred_test = None
 
-        if final and Xte is not None:
+        if final and Xte is not None and len(Xte) > 0:
             X_test = siapkan_citra(Xte)
             _, hasil_test = model(X_test)
             pred_test = hasil_test.argmax(1).numpy()
@@ -157,47 +153,42 @@ def main():
     parser.add_argument("--perangkat", default="cpu laptop")
     args = parser.parse_args()
 
+    output = AKAR / "results" / NIM / f"seed_{args.seed}"
+    output.mkdir(parents=True, exist_ok=True)
+
+    path_pred_val = output / "pred_val.npy"
+    path_metrics = output / "metrics.json"
+
+    if path_pred_val.exists() or path_metrics.exists():
+        raise FileExistsError(f"Hasil seed {args.seed} sudah ada: {output}")
+
     waktu_awal = time.time()
-
     pred_val, pred_test = latih_dan_prediksi(args.seed, args.final)
-
     durasi = time.time() - waktu_awal
 
-    output = AKAR / "results" / NIM
-    arsip = output / f"seed_{args.seed}"
-
-    output.mkdir(parents=True, exist_ok=True)
-    arsip.mkdir(parents=True, exist_ok=True)
-
-    pred_val_utama = output / "pred_val.npy"
-    pred_val_arsip = arsip / "pred_val.npy"
-
-    np.save(pred_val_utama, pred_val)
-    np.save(pred_val_arsip, pred_val)
+    np.save(path_pred_val, pred_val)
 
     perintah = [
         sys.executable,
-        "-m",
-        "src.common.evaluate",
+        "-m", "src.common.evaluate",
         "--nim", NIM,
         "--model", JALUR,
         "--seed", str(args.seed),
-        "--pred-val", str(pred_val_utama),
+        "--pred-val", str(path_pred_val),
         "--durasi", f"{durasi:.1f}",
-        "--perangkat", args.perangkat
+        "--perangkat", args.perangkat,
+        "--out", str(path_metrics),
     ]
 
-    pred_test_utama = output / "pred_test.npy"
-
     if pred_test is not None:
-        np.save(pred_test_utama, pred_test)
-        np.save(arsip / "pred_test.npy", pred_test)
-        perintah += ["--pred-test", str(pred_test_utama)]
+        path_pred_test = output / "pred_test.npy"
+        np.save(path_pred_test, pred_test)
+        perintah += ["--pred-test", str(path_pred_test)]
 
     subprocess.run(perintah, check=True, cwd=AKAR)
 
-    import shutil
-    shutil.copy2(output / "metrics.json", arsip / "metrics.json")
+    print(f"Hasil tersimpan di: {path_metrics}")
+    print(f"Durasi: {durasi:.1f} detik")
 
 
 if __name__ == "__main__":
