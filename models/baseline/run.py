@@ -1,4 +1,5 @@
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -13,9 +14,8 @@ from src.protokol import data as data_loader
 from src.common import manifest, split
 
 
-SEED = 1
 N_POHON = 300
-FOLDER_HASIL = Path("results/baseline")
+FOLDER_HASIL = Path("results/122450079/baseline_hog")
 
 
 def ekstrak_fitur(X):
@@ -26,8 +26,9 @@ def ekstrak_fitur(X):
     seluruh_fitur = []
 
     for citra in X:
-        # 1. Histogram warna RGB (16 bin per kanal).
+        # Histogram warna RGB (16 bin per kanal).
         fitur_hist = []
+
         for kanal in range(3):
             hist, _ = np.histogram(
                 citra[:, :, kanal],
@@ -38,8 +39,9 @@ def ekstrak_fitur(X):
             hist /= max(hist.sum(), 1)
             fitur_hist.extend(hist)
 
-        # 2. Histogram of Oriented Gradients.
+        # Histogram of Oriented Gradients.
         grayscale = rgb2gray(citra)
+
         fitur_hog = hog(
             grayscale,
             orientations=9,
@@ -60,7 +62,26 @@ def ekstrak_fitur(X):
 
 
 def main():
-    FOLDER_HASIL.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument(
+        "--class-weight",
+        choices=["balanced", "none"],
+        default="balanced"
+    )
+    parser.add_argument(
+        "--run-name",
+        required=True,
+        help="Nama eksperimen untuk memisahkan hasil"
+    )
+
+    args = parser.parse_args()
+
+    folder_hasil = (
+        FOLDER_HASIL / args.run_name / f"seed_{args.seed}"
+    )
+    folder_hasil.mkdir(parents=True, exist_ok=True)
 
     print("Memuat data primer Tim 11...")
     X_train, y_train, X_val, y_val, _, _ = data_loader.muat()
@@ -69,22 +90,28 @@ def main():
     print("Validation:", X_val.shape)
 
     print("\nEkstraksi Histogram warna + HOG...")
-    awal_ekstraksi = time.perf_counter()
+    awal = time.perf_counter()
 
     fitur_train = ekstrak_fitur(X_train)
     fitur_val = ekstrak_fitur(X_val)
 
-    waktu_ekstraksi = time.perf_counter() - awal_ekstraksi
+    waktu_ekstraksi = time.perf_counter() - awal
 
     print("Fitur train:", fitur_train.shape)
     print("Fitur validation:", fitur_val.shape)
-    print(f"Waktu ekstraksi: {waktu_ekstraksi:.2f} detik")
+
+    bobot_kelas = (
+        "balanced" if args.class_weight == "balanced" else None
+    )
 
     print("\nMelatih Random Forest...")
+    print("Seed:", args.seed)
+    print("Class weight:", bobot_kelas)
+
     model = RandomForestClassifier(
         n_estimators=N_POHON,
-        random_state=SEED,
-        class_weight="balanced",
+        random_state=args.seed,
+        class_weight=bobot_kelas,
         n_jobs=-1
     )
 
@@ -105,29 +132,33 @@ def main():
         zero_division=0
     )
 
-    cm = confusion_matrix(y_val, pred_val, labels=[0, 1, 2, 3])
+    cm = confusion_matrix(
+        y_val,
+        pred_val,
+        labels=[0, 1, 2, 3]
+    )
 
-    # Simpan prediksi dan confusion matrix.
-    np.save(FOLDER_HASIL / "pred_val.npy", pred_val)
+    np.save(folder_hasil / "pred_val.npy", pred_val)
+
     np.savetxt(
-        FOLDER_HASIL / "confusion_matrix.csv",
+        folder_hasil / "confusion_matrix.csv",
         cm,
         delimiter=",",
         fmt="%d"
     )
 
-    # Skema metrics mengikuti evaluator proyek.
     hasil = {
         "metrik": {
             "val_acc": round(float(acc), 6),
             "val_macro_f1": round(float(macro_f1), 6)
         },
-        "seed": SEED,
+        "seed": args.seed,
         "data_hash": manifest.data_hash(
             f"split:{split.SEED_SPLIT}".encode()
         ),
         "perangkat": "cpu laptop",
-        "model": "baseline",
+        "model": "hog_color_random_forest",
+        "class_weight": args.class_weight,
         "n_val": int(len(y_val)),
         "n_test": 0,
         "durasi_detik": round(
@@ -135,15 +166,19 @@ def main():
         )
     }
 
-    with open(FOLDER_HASIL / "metrics.json", "w", encoding="utf-8") as f:
+    with open(
+        folder_hasil / "metrics.json",
+        "w",
+        encoding="utf-8"
+    ) as f:
         json.dump(hasil, f, indent=2, ensure_ascii=False)
 
-    print("\n===== HASIL BASELINE =====")
+    print("\n===== HASIL BASELINE HOG + COLOR =====")
     print(f"Accuracy : {acc:.4f}")
     print(f"Macro F1 : {macro_f1:.4f}")
-    print("\nConfusion Matrix:")
+    print("Confusion Matrix:")
     print(cm)
-    print("\nMetrics tersimpan:", FOLDER_HASIL / "metrics.json")
+    print("Metrics tersimpan:", folder_hasil / "metrics.json")
 
 
 if __name__ == "__main__":
