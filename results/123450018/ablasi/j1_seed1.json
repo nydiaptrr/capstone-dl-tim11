@@ -1,0 +1,40 @@
+{
+  "nama": "j1",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 2.0,
+  "geser": 0.0,
+  "lipat": null,
+  "n_train": 174,
+  "durasi_detik": 16.6,
+  "n_val": 18,
+  "f1_makro": 0.225,
+  "akurasi": 0.333333,
+  "galat_tingkat": 1.0,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      0,
+      0,
+      4,
+      0
+    ],
+    [
+      1,
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      0,
+      5,
+      0
+    ],
+    [
+      1,
+      0,
+      2,
+      1
+    ]
+  ]
+}

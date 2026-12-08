@@ -1,0 +1,40 @@
+{
+  "nama": "c1",
+  "seed": 1,
+  "augmentasi": true,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "lipat": null,
+  "n_train": 348,
+  "durasi_detik": 36.3,
+  "n_val": 37,
+  "f1_makro": 0.114734,
+  "akurasi": 0.135135,
+  "galat_tingkat": 1.2162,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      0,
+      6,
+      2,
+      0
+    ],
+    [
+      1,
+      0,
+      2,
+      7
+    ],
+    [
+      0,
+      6,
+      1,
+      4
+    ],
+    [
+      2,
+      0,
+      2,
+      4
+    ]
+  ]
+}
