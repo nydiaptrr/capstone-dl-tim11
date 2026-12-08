@@ -1,0 +1,12 @@
+SPRINT2: folder=final jendela=bingkai_akhir augmentasi=False
+JENDELA DATA PRIMER: bingkai_akhir
+epoch 1/8  val_loss=1.3907
+epoch 2/8  val_loss=1.3791
+epoch 3/8  val_loss=1.4652
+epoch 4/8  val_loss=1.4070
+epoch 5/8  val_loss=1.3805
+epoch 6/8  val_loss=1.3737
+epoch 7/8  val_loss=1.3746
+epoch 8/8  val_loss=1.4223
+JENDELA DATA PRIMER: bingkai_akhir
+{"val_acc": 0.157895, "val_macro_f1": 0.174242} → results\123450029\sprint2\final\seed_2\metrics.json

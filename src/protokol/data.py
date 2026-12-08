@@ -94,6 +94,14 @@ def balik_normalisasi(X: np.ndarray) -> np.ndarray:
     return np.clip(np.asarray(X, dtype=np.float32) * _STD_LATIH + _MEAN_LATIH, 0.0, 1.0)
 
 
+def normalisasi_pakai_latih(X: np.ndarray) -> np.ndarray:
+    """Normalisasi batch memakai statistik latih dari pemanggilan ``muat`` terakhir."""
+    if _MEAN_LATIH is None or _STD_LATIH is None:
+        raise RuntimeError("Panggil muat() sebelum normalisasi_pakai_latih()")
+    hasil = (np.asarray(X, dtype=np.float32) - _MEAN_LATIH) / _STD_LATIH
+    return hasil.astype(np.float32, copy=False)
+
+
 def _citra_simulasi(baris: dict[str, str]) -> np.ndarray:
     """Render satu frame sintetis setelah detik pertama untuk smoke test alur model."""
     from PIL import ImageDraw
@@ -211,8 +219,11 @@ def muat():
     if (part_latih | part_val) & part_uji:
         raise AssertionError("Partisipan muncul di data latih/validasi dan uji sekaligus")
 
-    # Cari label kondisi berdasar waktu epoch kamera. Dua detik awal setiap kondisi dibuang
-    # (laju rekaman aktual 1 citra/detik); jendela yang dipakai adalah [mulai+1, selesai).
+    # Jendela Sprint 1 tetap [mulai+1, selesai). Ablasi bingkai_akhir memilih satu frame terakhir per kondisi.
+    jendela = os.environ.get("TIM11_DATA_WINDOW", "sprint1").strip().lower()
+    if jendela not in {"sprint1", "bingkai_akhir"}:
+        raise ValueError(f"Jendela data tidak dikenal: {jendela!r}")
+    print(f"JENDELA DATA PRIMER: {jendela}", flush=True)
     label_urut = sorted(label, key=lambda r: float(r["t_mulai_host"]))
     mulai = [float(r["t_mulai_host"]) for r in label_urut]
     akhir = [float(r["t_selesai_host"]) for r in label_urut]
@@ -220,6 +231,7 @@ def muat():
         "train": ([], []), "val": ([], []), "test": ([], [])
     }
     kondisi_dengan_frame: set[str] = set()
+    kandidat_frame: list[tuple[float, dict[str, str], dict[str, str]]] = []
 
     for frame in indeks:
         t = float(frame["t_host"])
@@ -229,10 +241,21 @@ def muat():
         row = label_urut[i]
         if not (t >= mulai[i] + 1.0 and t < akhir[i]):
             continue
+        kandidat_frame.append((t, frame, row))
+
+    if jendela == "bingkai_akhir":
+        terakhir: dict[str, tuple[float, dict[str, str], dict[str, str]]] = {}
+        for kandidat in kandidat_frame:
+            t, _, row = kandidat
+            lama = terakhir.get(row["no"])
+            if lama is None or t > lama[0]:
+                terakhir[row["no"]] = kandidat
+        kandidat_frame = list(terakhir.values())
+
+    for _, frame, row in kandidat_frame:
         nama_kelas = row["pintu"].strip().lower()
         if nama_kelas not in KELAS:
             raise ValueError(f"Label pintu tidak dikenal: {row['pintu']!r}")
-
         if row["partisipan"] == PARTISIPAN_UJI:
             subset = "test"
         elif row["no"] in id_val:
