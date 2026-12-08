@@ -38,7 +38,7 @@ def main() -> None:
     if not a.tanpa_baseline:
         jalankan([sys.executable, "-m", "src.common.baseline", "--seed", str(a.seeds[0])])
     anggota = sorted(p for p in (AKAR / "models").iterdir() if p.is_dir() and (p / "run.py").exists()
-                     and p.name != "TEMPLATE" and (a.hanya is None or p.name in a.hanya))
+                     and p.name not in ("TEMPLATE", "baseline") and (a.hanya is None or p.name in a.hanya))
     ringkas: dict[str, list[dict]] = {}
     for m in anggota:
         for s in a.seeds:
@@ -54,6 +54,22 @@ def main() -> None:
     if bl.exists():
         h = json.loads(bl.read_text("utf-8")); mt = h["metrik"]
         baris.append(f"| baseline | mlp dosen | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | — | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
+
+      # Baseline non-DL HOG + Color Histogram (konfigurasi class_weight=none)
+    hog_root = AKAR / "results" / "122450079" / "baseline_hog" / "ablation_no_weight"
+
+    for s in a.seeds:
+        hp = hog_root / f"seed_{s}" / "metrics.json"
+        if hp.exists():
+            h = json.loads(hp.read_text("utf-8"))
+            mt = h["metrik"]
+            baris.append(
+                f"| baseline_hog | HOG + Color RF | {h['seed']} | "
+                f"{mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | "
+                f"— | {h.get('durasi_detik', 0):.0f} | "
+                f"{h.get('perangkat', '')} |"
+            )
+
     for nim, daftar in ringkas.items():
         for h in daftar:
             mt = h["metrik"]
