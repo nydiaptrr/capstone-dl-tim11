@@ -64,7 +64,9 @@ def nilai(pred_val: str, pred_test: str | None = None) -> tuple[dict[str, float]
 
     tugas = getattr(data, "TUGAS", "klasifikasi")
     hitung = metrik_regresi if tugas == "regresi" else metrik_klasifikasi
-    _, _, _, y_val, _, y_test = data.muat()
+    # Loader menyegel citra uji secara default. Hanya evaluasi final eksplisit
+    # yang meminta label/citra uji untuk dihitung.
+    _, _, _, y_val, _, y_test = data.muat(include_test=pred_test is not None)
     p_val = _muat_pred(pred_val, len(y_val))
     metrik = {f"val_{k}": v for k, v in hitung(np.asarray(y_val), p_val).items()}
     ukuran = {"n_val": int(len(y_val)), "n_test": 0}

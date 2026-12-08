@@ -97,7 +97,7 @@ def latih_dan_prediksi(seed: int, final: bool):
     torch.manual_seed(seed)
     np.random.seed(seed)
 
-    Xtr, ytr, Xva, yva, Xte, _ = data.muat()
+    Xtr, ytr, Xva, yva, Xte, _ = data.muat(include_test=final)
 
     X_train = siapkan_citra(Xtr)
     X_val = siapkan_citra(Xva)

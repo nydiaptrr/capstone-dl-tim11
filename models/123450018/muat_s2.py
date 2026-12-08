@@ -1,9 +1,8 @@
 """Pemuat data untuk ablation Sprint 2."""
 from __future__ import annotations
 
-import bisect
-
 import numpy as np
+import os
 
 from src.common import split
 from src.protokol import data
@@ -23,23 +22,24 @@ def muat_s2(offset_awal: float = 1.0, lipat: str | None = None, geser: float = 0
         if not id_val:
             raise ValueError(f"Partisipan {lipat} tidak ada di data latih/validasi")
 
-    urut = sorted(label, key=lambda r: float(r["t_mulai_host"]))
-    mulai = [float(r["t_mulai_host"]) for r in urut]
-    akhir = [float(r["t_selesai_host"]) for r in urut]
     xs = {"train": [], "val": []}
     ys = {"train": [], "val": []}
     ada = set()
+    penyelarasan = os.environ.get("TIM11_LABEL_ALIGNMENT", data.PENYELARASAN_DEFAULT)
+    # Parameter offset/geser lama tetap tersedia untuk ablation khusus, tetapi
+    # pasangan frame-label dan proteksi P04 tetap dijalankan oleh pemuat bersama.
+    override_offset = offset_awal if offset_awal != 1.0 or geser != 0.0 else None
+    kandidat = data._pasangkan_frame(
+        dev,
+        indeks,
+        penyelarasan,
+        label_acuan=label,
+        kecualikan_partisipan={data.PARTISIPAN_UJI},
+        offset_awal=override_offset,
+        geser=geser if override_offset is not None else 0.0,
+    )
 
-    for fr in indeks:
-        t = float(fr["t_host"]) - geser
-        i = bisect.bisect_right(mulai, t) - 1
-        if i < 0:
-            continue
-        r = urut[i]
-        if r["no"] not in id_dev:
-            continue
-        if not (mulai[i] + offset_awal <= t < akhir[i]):
-            continue
+    for _, fr, r in kandidat:
         nama = "val" if r["no"] in id_val else "train"
         xs[nama].append(data._baca_gambar(fr["berkas"]))
         ys[nama].append(data.KELAS[r["pintu"].strip().lower()])

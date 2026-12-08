@@ -90,7 +90,7 @@ def latih_dan_prediksi(seed: int, final: bool, pakai_augmentasi: bool = False) -
     np.random.seed(seed)
     torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
 
-    Xtr, ytr, Xva, yva, Xte, _ = data.muat()
+    Xtr, ytr, Xva, yva, Xte, _ = data.muat(include_test=final)
     if Xtr.ndim != 4 or tuple(Xtr.shape[1:]) != (3, 224, 224):
         raise ValueError(f"Bentuk X latih harus [N,3,224,224], didapat {Xtr.shape}")
     if Xva.ndim != 4 or tuple(Xva.shape[1:]) != (3, 224, 224):
