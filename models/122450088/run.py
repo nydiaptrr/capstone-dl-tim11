@@ -164,9 +164,16 @@ def main():
     durasi = time.time() - waktu_awal
 
     output = AKAR / "results" / NIM
-    output.mkdir(parents=True, exist_ok=True)
+    arsip = output / f"seed_{args.seed}"
 
-    np.save(output / "pred_val.npy", pred_val)
+    output.mkdir(parents=True, exist_ok=True)
+    arsip.mkdir(parents=True, exist_ok=True)
+
+    pred_val_utama = output / "pred_val.npy"
+    pred_val_arsip = arsip / "pred_val.npy"
+
+    np.save(pred_val_utama, pred_val)
+    np.save(pred_val_arsip, pred_val)
 
     perintah = [
         sys.executable,
@@ -175,18 +182,23 @@ def main():
         "--nim", NIM,
         "--model", JALUR,
         "--seed", str(args.seed),
-        "--pred-val", str(output / "pred_val.npy"),
+        "--pred-val", str(pred_val_utama),
         "--durasi", f"{durasi:.1f}",
         "--perangkat", args.perangkat
     ]
 
+    pred_test_utama = output / "pred_test.npy"
+
     if pred_test is not None:
-        np.save(output / "pred_test.npy", pred_test)
-        perintah += ["--pred-test", str(output / "pred_test.npy")]
+        np.save(pred_test_utama, pred_test)
+        np.save(arsip / "pred_test.npy", pred_test)
+        perintah += ["--pred-test", str(pred_test_utama)]
 
     subprocess.run(perintah, check=True, cwd=AKAR)
+
+    import shutil
+    shutil.copy2(output / "metrics.json", arsip / "metrics.json")
 
 
 if __name__ == "__main__":
     main()
-
