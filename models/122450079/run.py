@@ -1,9 +1,5 @@
 
-"""Transfer Learning ResNet18 pralatih ImageNet + head linear.
-
-Jalankan:
-    python models/122450079/run.py --seed 1
-"""
+"""Final Transfer Learning ResNet18 - fine-tuning layer4."""
 
 from __future__ import annotations
 
@@ -24,13 +20,22 @@ from src.protokol import data
 NIM = Path(__file__).resolve().parent.name
 JALUR = "tl"
 
-UKURAN = 224
+EPOCHS = 20
+BATCH_SIZE = 32
+LR_HEAD = 1e-3
+LR_LAYER4 = 1e-4
+
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 
 
+def atur_seed(seed, torch):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
 def ke_nchw(X):
-    """Pastikan data berbentuk NCHW dan float32."""
     X = np.asarray(X, dtype=np.float32)
 
     if X.ndim == 3:
@@ -45,137 +50,138 @@ def ke_nchw(X):
 
 
 def siapkan_batch(xb, torch):
-    """Ubah citra menjadi format input ResNet18 ImageNet."""
-    F = torch.nn.functional
+    mean = torch.tensor(
+        MEAN, dtype=xb.dtype, device=xb.device
+    ).view(1, 3, 1, 1)
 
-    if xb.shape[1] == 1:
-        xb = xb.repeat(1, 3, 1, 1)
-
-    if tuple(xb.shape[-2:]) != (UKURAN, UKURAN):
-        xb = F.interpolate(
-            xb,
-            size=(UKURAN, UKURAN),
-            mode="bilinear",
-            align_corners=False,
-        )
-
-    mean = torch.tensor(MEAN, dtype=xb.dtype).view(1, 3, 1, 1)
-    std = torch.tensor(STD, dtype=xb.dtype).view(1, 3, 1, 1)
+    std = torch.tensor(
+        STD, dtype=xb.dtype, device=xb.device
+    ).view(1, 3, 1, 1)
 
     return (xb - mean) / std
 
 
-def bangun_backbone(torch):
-    """Memuat ResNet18 dengan bobot ImageNet, tanpa fallback bobot acak."""
+def muat_data():
+    Xtr, ytr, Xva, _, _, _ = data.muat()
+
+    Xtr = ke_nchw(data.balik_normalisasi(Xtr))
+    Xva = ke_nchw(data.balik_normalisasi(Xva))
+
+    if Xtr.shape[1] != 3 or Xva.shape[1] != 3:
+        raise ValueError(
+            f"ResNet18 membutuhkan 3 channel. "
+            f"Train={Xtr.shape}, validation={Xva.shape}"
+        )
+
+    ytr = np.asarray(ytr, dtype=np.int64).ravel()
+
+    return Xtr, ytr, Xva
+
+
+def bangun_model(torch, jumlah_kelas):
     from torchvision import models
 
-    bobot = models.ResNet18_Weights.DEFAULT
-    model = models.resnet18(weights=bobot)
-    model.fc = torch.nn.Identity()
+    model = models.resnet18(
+        weights=models.ResNet18_Weights.DEFAULT
+    )
 
     for parameter in model.parameters():
         parameter.requires_grad = False
 
-    return model.eval()
+    for parameter in model.layer4.parameters():
+        parameter.requires_grad = True
 
+    model.fc = torch.nn.Linear(512, jumlah_kelas)
 
-def ekstrak(model, X, torch, batch_size=32):
-    """Ekstraksi fitur menggunakan backbone yang dibekukan."""
-    hasil = []
-
-    with torch.no_grad():
-        for i in range(0, len(X), batch_size):
-            xb = torch.from_numpy(X[i:i + batch_size])
-            xb = siapkan_batch(xb, torch)
-            fitur = model(xb)
-            hasil.append(fitur.cpu())
-
-    return torch.cat(hasil, dim=0)
+    return model
 
 
 def latih_dan_prediksi(seed):
     import torch
+    from torch.utils.data import DataLoader, TensorDataset
 
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+    atur_seed(seed, torch)
 
-    # Memuat data sesuai protokol resmi tim.
-    Xtr, ytr, Xva, _, _, _ = data.muat()
-
-    ytr = np.asarray(ytr).astype(np.int64).ravel()
+    Xtr, ytr, Xva = muat_data()
     kelas = np.unique(ytr)
+    target = np.searchsorted(kelas, ytr)
 
-    # Mengembalikan citra ke RGB 0-1.
-    # Fungsi ini menggunakan statistik normalisasi dari data train.
-    Xtr = data.balik_normalisasi(Xtr)
-    Xva = data.balik_normalisasi(Xva)
-
-    Xtr = ke_nchw(Xtr)
-    Xva = ke_nchw(Xva)
-
-    print("Data primer berhasil dimuat.")
     print("Train:", Xtr.shape)
     print("Validation:", Xva.shape)
-    print("Kelas:", kelas)
 
-    # Label dibuat berurutan untuk CrossEntropy.
-    y_encoded = np.searchsorted(kelas, ytr)
+    model = bangun_model(torch, len(kelas))
 
-    backbone = bangun_backbone(torch)
-
-    print("\nMengekstrak fitur ResNet18...")
-    Ftr = ekstrak(backbone, Xtr, torch)
-    Fva = ekstrak(backbone, Xva, torch)
-
-    print("Fitur train:", tuple(Ftr.shape))
-    print("Fitur validation:", tuple(Fva.shape))
-
-    # Hanya head linear yang dilatih.
-    head = torch.nn.Linear(Ftr.shape[1], len(kelas))
-
-    optimizer = torch.optim.Adam(
-        head.parameters(),
-        lr=1e-3,
+    dataset = TensorDataset(
+        torch.from_numpy(Xtr),
+        torch.from_numpy(target).long(),
     )
 
-    y = torch.from_numpy(y_encoded).long()
+    generator = torch.Generator()
+    generator.manual_seed(seed)
 
-    epochs = 20
-    batch_size = 128
+    loader = DataLoader(
+        dataset,
+        batch_size=BATCH_SIZE,
+        shuffle=True,
+        generator=generator,
+    )
 
-    print("\nMelatih classification head...")
-    head.train()
+    optimizer = torch.optim.Adam(
+        [
+            {
+                "params": model.layer4.parameters(),
+                "lr": LR_LAYER4,
+                "weight_decay": 0.0,
+            },
+            {
+                "params": model.fc.parameters(),
+                "lr": LR_HEAD,
+                "weight_decay": 0.0,
+            },
+        ]
+    )
 
-    for epoch in range(epochs):
-        urutan = torch.randperm(len(Ftr))
+    for epoch in range(EPOCHS):
+        model.train()
+
+        for module in model.modules():
+            if isinstance(
+                module,
+                torch.nn.modules.batchnorm._BatchNorm
+            ):
+                module.eval()
+
         total_loss = 0.0
 
-        for i in range(0, len(Ftr), batch_size):
-            idx = urutan[i:i + batch_size]
+        for xb, yb in loader:
+            xb = siapkan_batch(xb, torch)
 
             optimizer.zero_grad()
-            output = head(Ftr[idx])
-            loss = torch.nn.functional.cross_entropy(output, y[idx])
+            output = model(xb)
+            loss = torch.nn.functional.cross_entropy(output, yb)
             loss.backward()
             optimizer.step()
 
             total_loss += loss.item()
 
         print(
-            f"Epoch {epoch + 1:02d}/{epochs} "
+            f"Epoch {epoch + 1:02d}/{EPOCHS} "
             f"- Loss: {total_loss:.4f}"
         )
 
-    head.eval()
+    model.eval()
+    prediksi = []
 
     with torch.no_grad():
-        pred_encoded = head(Fva).argmax(dim=1).numpy()
+        for i in range(0, len(Xva), BATCH_SIZE):
+            xb = torch.from_numpy(Xva[i:i + BATCH_SIZE])
+            xb = siapkan_batch(xb, torch)
+            output = model(xb)
+            prediksi.extend(
+                output.argmax(dim=1).cpu().numpy()
+            )
 
-    # Mengembalikan prediksi ke label asli.
-    pred_val = kelas[pred_encoded]
-
-    return pred_val
+    return kelas[np.asarray(prediksi)]
 
 
 def main():
@@ -184,36 +190,39 @@ def main():
     parser.add_argument("--perangkat", default="cpu laptop")
     args = parser.parse_args()
 
-    mulai = time.time()
-
-    pred_val = latih_dan_prediksi(args.seed)
-
-    durasi = time.time() - mulai
-
     output = AKAR / "results" / NIM
     output.mkdir(parents=True, exist_ok=True)
 
     path_prediksi = output / "pred_val.npy"
-    np.save(path_prediksi, pred_val)
+    path_metrics = output / "metrics.json"
 
-    print("\nEvaluasi validation set...")
+    if path_prediksi.exists() or path_metrics.exists():
+        raise FileExistsError(
+            f"Hasil sudah ada. Periksa folder: {output}"
+        )
+
+    mulai = time.time()
+    pred_val = latih_dan_prediksi(args.seed)
+    durasi = time.time() - mulai
+
+    np.save(path_prediksi, pred_val)
 
     perintah = [
         sys.executable,
-        "-m",
-        "src.common.evaluate",
+        "-m", "src.common.evaluate",
         "--nim", NIM,
         "--model", JALUR,
         "--seed", str(args.seed),
         "--pred-val", str(path_prediksi),
         "--durasi", f"{durasi:.2f}",
         "--perangkat", args.perangkat,
+        "--out", str(path_metrics),
     ]
 
     subprocess.run(perintah, check=True, cwd=AKAR)
 
-    print(f"\nWaktu keseluruhan: {durasi:.2f} detik")
-    print("Hasil tersimpan di:", output / "metrics.json")
+    print(f"Hasil tersimpan di: {path_metrics}")
+    print(f"Durasi: {durasi:.2f} detik")
 
 
 if __name__ == "__main__":

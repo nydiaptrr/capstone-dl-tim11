@@ -1,0 +1,14 @@
+{
+  "metrik": {
+    "val_acc": 0.27027,
+    "val_macro_f1": 0.220833
+  },
+  "seed": 1,
+  "data_hash": "186c4143b3b86695c5d505e6a91550fb",
+  "perangkat": "cpu laptop",
+  "model": "hog_color_random_forest",
+  "class_weight": "balanced",
+  "n_val": 37,
+  "n_test": 0,
+  "durasi_detik": 10.1172
+}
