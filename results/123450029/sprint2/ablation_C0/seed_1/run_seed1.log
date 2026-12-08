@@ -1,0 +1,12 @@
+SPRINT2: folder=ablation_C0 jendela=sprint1 augmentasi=False
+JENDELA DATA PRIMER: sprint1
+epoch 1/8  val_loss=1.4431
+epoch 2/8  val_loss=1.3997
+epoch 3/8  val_loss=1.4537
+epoch 4/8  val_loss=1.4131
+epoch 5/8  val_loss=1.4465
+epoch 6/8  val_loss=1.4279
+epoch 7/8  val_loss=1.4477
+epoch 8/8  val_loss=1.4298
+JENDELA DATA PRIMER: sprint1
+{"val_acc": 0.324324, "val_macro_f1": 0.248696} → results\123450029\sprint2\ablation_C0\seed_1\metrics.json

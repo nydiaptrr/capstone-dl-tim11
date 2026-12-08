@@ -56,6 +56,52 @@ Hash manifest simulasi `1ef80b2d55aebcb43be0e526708db66e`. Log terminal, prediks
 metrik simulasi disimpan terpisah di `results/123450029/simulasi/`; jangan gabungkan ke tabel
 Sprint 1 atau ganti metrik primer.
 
-## Pencarian hyperparameter dan ablation
+## Ablation Sprint 2 — data primer
 
-Belum dilakukan; dicatat untuk Sprint 2 bersama tiga seed konfigurasi final.
+Semua run memakai sesi Sprint 1 yang sama (`sesi-20261117-174412`), split partisipan P04 sebagai uji (tidak dievaluasi), dan satu seed untuk tiap ablation. Berkas hasil ditempatkan di `results/123450029/sprint2/`; `results/123450029/metrics.json` Sprint 1 tidak ditimpa.
+
+### Ablation C — augmentasi ringan
+
+C0 adalah kontrol tanpa augmentasi; C1 menambahkan skala 0,95–1,05, translasi ±4% bidang citra, dan kecerahan faktor 0,90–1,10 dengan bias ±0,03. Tidak ada flip horizontal.
+
+| Varian | Seed | n validasi (frame) | Macro-F1 | Galat tingkat bersebelahan | Galat tingkat >1 | Hasil |
+|---|---:|---:|---:|---:|---:|---|
+| C0 — tanpa augmentasi | 1 | 37 | 0,248696 | 29,73% | 37,84% | `results/123450029/sprint2/ablation_C0/seed_1/metrics.json` |
+| C1 — augmentasi ringan | 1 | 37 | 0,197619 | 43,24% | 32,43% | `results/123450029/sprint2/ablation_C1/seed_1/metrics.json` |
+
+**Kesimpulan C:** pada satu seed dan split ini augmentasi ringan menurunkan macro-F1 sebesar 0,051077; augmentasi tidak dipilih untuk konfigurasi akhir.
+
+### Ablation J — jendela lebar vs satu bingkai akhir
+
+J0 memakai semua frame Sprint 1 pada interval aktual `[t_mulai_host + 1 s, t_selesai_host)`. J1-adaptasi memilih satu frame kamera terakhir yang tersedia pada interval itu untuk tiap kondisi; semua kondisi tetap terwakili. J0 memakai hasil C0 yang sama karena konfigurasi dan seed-nya identik, sehingga tidak dilatih ulang.
+
+Instruksi tugas menyebut J0 9,5–12,5 s dan J1 11–12,5 s setelah mulai kondisi. Arsip sesi ini mencatat tiap kondisi hanya sekitar 3,0 s dan kamera 1 frame/detik, sehingga rentang tersebut berada di luar kondisi. J1-adaptasi adalah uji **bingkai diam terakhir**, bukan implementasi literal rentang 11–12,5 s. Tidak ada koreksi waktu A0/A1 yang dilakukan; geser label harus ditentukan dari uji lonjakan `mutu`, bukan dari F1 model.
+
+Percobaan jendela literal satu detik terakhir (`t_selesai_host - 1 s` sampai `t_selesai_host`) tidak menemukan frame untuk kondisi 79, 81, dan 142. Karena itu J1 memakai satu frame terakhir yang memang tersedia dalam jendela Sprint 1 tiap kondisi, tanpa membuang kondisi.
+
+| Varian | Seed | n validasi (frame/kondisi) | Macro-F1 | Galat tingkat bersebelahan | Galat tingkat >1 | Hasil |
+|---|---:|---:|---:|---:|---:|---|
+| J0 — jendela Sprint 1 aktual | 1 | 37 frame | 0,248696 | 29,73% | 37,84% | Sama dengan kontrol C0 |
+| J1-adaptasi — satu bingkai terakhir/kondisi | 1 | 19 kondisi | 0,364583 | 21,05% | 36,84% | `results/123450029/sprint2/ablation_J1/seed_1/metrics.json` |
+
+Jumlah validasi berbeda (37 frame vs 19 kondisi), jadi selisih macro-F1 bukan perbandingan berpasangan pada jumlah sampel identik. Matriks kebingungan (baris label benar, kolom prediksi; urutan kelas penuh/setengah/sedikit/tutup):
+
+- J0: `[[0,2,6,0],[4,0,0,6],[0,0,7,4],[2,0,1,5]]`; F1 per kelas `[0,000; 0,000; 0,560; 0,435]`.
+- J1-adaptasi: `[[1,0,3,0],[1,1,1,2],[0,0,5,1],[2,0,1,1]]`; F1 per kelas `[0,250; 0,333; 0,625; 0,250]`.
+
+**Kesimpulan J:** J1-adaptasi memberi macro-F1 satu-seed lebih tinggi, tetapi ukuran validasi lebih kecil dan kondisi waktu berbeda dari rentang tugas; hasil ini belum membuktikan peningkatan yang stabil.
+
+### Konfigurasi akhir — J1-adaptasi tanpa augmentasi
+
+Dipilih untuk tiga seed sebagai konfigurasi sementara karena J1-adaptasi unggul pada satu-seed ablation ini dan C1 tidak membantu. Tiap run memakai satu frame terakhir dari setiap kondisi setelah detik pertama, tanpa augmentasi. Perintah: `python models/123450029/run.py --seed <1|2|3> --sprint2-final --augmentasi tidak --jendela bingkai_akhir`. Flag ini **bukan** `--final`; data uji tidak dievaluasi.
+
+| Seed | Macro-F1 validasi | Akurasi validasi | n validasi | n_test | data_hash |
+|---:|---:|---:|---:|---:|---|
+| 1 | 0,364583 | 0,421053 | 19 | 0 | `b87eda5a3a7d5da25ecc14b3a603dfbd` |
+| 2 | 0,174242 | 0,157895 | 19 | 0 | `b87eda5a3a7d5da25ecc14b3a603dfbd` |
+| 3 | 0,169697 | 0,210526 | 19 | 0 | `b87eda5a3a7d5da25ecc14b3a603dfbd` |
+| **Rerata ± simpangan baku sampel** | **0,236174 ± 0,111229** | **0,263158 ± 0,139250** | 19/seed | 0 | sama |
+
+Metrik dan log per seed ada di `results/123450029/sprint2/final/seed_<1|2|3>/`. Hash sama dengan MANIFEST tim; `n_test=0` pada ketiga run.
+
+**Batas interpretasi:** simpangan antar-seed besar, validasi hanya 19 kondisi pada J1, dan pemeriksaan mutu sesi sebelumnya menemukan masalah bukaan/tangan pada sampel kondisi `tutup`. Karena itu hasil adalah pembandingan internal dengan data Sprint 1 apa adanya, bukan bukti bahwa model sudah andal untuk penggunaan meja. J1-adaptasi dan ketidakcocokan rentang waktu 9,5–12,5 s perlu disetujui pembimbing sebelum protokol dibakukan.

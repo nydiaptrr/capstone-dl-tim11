@@ -77,3 +77,7 @@ menstandarkan kanal menggunakan statistik data latih saja. Rekaman web yang digu
 640×480 tiap 1 detik; ini karakteristik data yang dikumpulkan, sementara konfigurasi rencana meja
 menyebut 1280×720 tiap 0,5 detik. `data_hash` final dihasilkan setelah baseline berjalan.
 Dokumen ini masih draf dan belum diajukan lewat pull request.
+
+## Konfigurasi akhir Transformer Sprint 2
+
+Konfigurasi akhir Transformer yang dilaporkan memakai J1-adaptasi tanpa augmentasi pada arsip sesi 17 Nov yang sama; tidak ada rekaman ulang. Karena tiap kondisi pada arsip berlangsung sekitar 3 detik dan kamera merekam 1 frame/detik, J1 memilih satu frame terakhir yang tersedia dari interval Sprint 1 `[t_mulai_host + 1 s, t_selesai_host)` untuk setiap kondisi. Ini adalah pilihan model-specific **bingkai diam**, bukan rentang literal 11–12,5 detik. Nilai F1, ukuran validasi, dan batas ketidakcocokan waktu dilaporkan dalam `models/123450029/catatan.md`; jangan menafsirkan J1-adaptasi sebagai koreksi label A0/A1 atau sebagai protokol waktu baru untuk jalur lain.
