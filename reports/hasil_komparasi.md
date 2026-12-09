@@ -1,20 +1,37 @@
-# Hasil komparasi (dibangkitkan run_all.py)
+# Hasil Komparasi Model
 
-| NIM | Model | seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |
-|---|---|---|---|---|---|---|---|
-| baseline | mlp dosen | 1 | 0.2703 | 0.2229 | â€” | 6 | cpu laptop |
-| baseline_hog | HOG + Color RF | 1 | 0.2973 | 0.2789 | â€” | 11 | cpu laptop |
-| baseline_hog | HOG + Color RF | 2 | 0.2703 | 0.2341 | â€” | 12 | cpu laptop |
-| baseline_hog | HOG + Color RF | 3 | 0.2973 | 0.2655 | â€” | 12 | cpu laptop |
-| 122450079 | tl | 1 | 0.2703 | 0.2889 | — | 790 | cpu laptop |
-| 122450079 | tl | 2 | 0.3243 | 0.3015 | — | 798 | cpu laptop |
-| 122450079 | tl | 3 | 0.2162 | 0.2219 | — | 841 | cpu laptop |
-| 122450088 | ae | 1 | 0.2703 | 0.2226 | â€” | 223 | cpu laptop |
-| 122450088 | ae | 2 | 0.2703 | 0.2198 | â€” | 174 | cpu laptop |
-| 122450088 | ae | 3 | 0.3243 | 0.2546 | â€” | 197 | cpu laptop |
-| 123450018 | cnn | 1 | 0.2162 | 0.2293 | â€” | 35 | cpu laptop |
-| 123450018 | cnn | 2 | 0.2162 | 0.1732 | â€” | 34 | cpu laptop |
-| 123450018 | cnn | 3 | 0.2162 | 0.1290 | â€” | 37 | cpu laptop |
-| 123450029 | trf | 1 | 0.3243 | 0.2442 | â€” | 77 | cpu laptop |
-| 123450029 | trf | 2 | 0.2432 | 0.1071 | â€” | 79 | cpu laptop |
-| 123450029 | trf | 3 | 0.2703 | 0.2265 | â€” | 79 | cpu laptop |
+Data hash: `186c4143b3b86695c5d505e6a91550fb`
+
+Seed yang digunakan: 1, 2, 3
+
+| Model | Jumlah seed | Val Accuracy (mean ± SD) | Val Macro-F1 (mean ± SD) |
+|---|---:|---:|---:|
+| MLP baseline (baseline) | 3 | 0.5146 ± 0.0791 | 0.5050 ± 0.0773 |
+| tl (122450079) | 3 | 0.5556 ± 0.0365 | 0.5459 ± 0.0318 |
+| ae (122450088) | 3 | 0.5380 ± 0.0564 | 0.5345 ± 0.0674 |
+| cnn (123450018) | 3 | 0.6901 ± 0.1114 | 0.6771 ± 0.1077 |
+| trf (123450029) | 3 | 0.7310 ± 0.0405 | 0.7143 ± 0.0429 |
+| HOG + Color Histogram RF (baseline_hog) | 3 | 0.2883 ± 0.0156 | 0.2595 ± 0.0230 |
+
+## Rincian hasil setiap seed
+
+| Model | Seed | Val Accuracy | Val Macro-F1 | Data hash |
+|---|---:|---:|---:|---|
+| MLP baseline (baseline) | 1 | 0.5965 | 0.5826 | `186c4143b3b86695c5d505e6a91550fb` |
+| MLP baseline (baseline) | 2 | 0.5088 | 0.5044 | `186c4143b3b86695c5d505e6a91550fb` |
+| MLP baseline (baseline) | 3 | 0.4386 | 0.4281 | `186c4143b3b86695c5d505e6a91550fb` |
+| tl (122450079) | 1 | 0.5263 | 0.5180 | `186c4143b3b86695c5d505e6a91550fb` |
+| tl (122450079) | 2 | 0.5439 | 0.5392 | `186c4143b3b86695c5d505e6a91550fb` |
+| tl (122450079) | 3 | 0.5965 | 0.5805 | `186c4143b3b86695c5d505e6a91550fb` |
+| ae (122450088) | 1 | 0.4737 | 0.4571 | `186c4143b3b86695c5d505e6a91550fb` |
+| ae (122450088) | 2 | 0.5789 | 0.5798 | `186c4143b3b86695c5d505e6a91550fb` |
+| ae (122450088) | 3 | 0.5614 | 0.5667 | `186c4143b3b86695c5d505e6a91550fb` |
+| cnn (123450018) | 1 | 0.7544 | 0.7393 | `186c4143b3b86695c5d505e6a91550fb` |
+| cnn (123450018) | 2 | 0.7544 | 0.7393 | `186c4143b3b86695c5d505e6a91550fb` |
+| cnn (123450018) | 3 | 0.5614 | 0.5527 | `186c4143b3b86695c5d505e6a91550fb` |
+| trf (123450029) | 1 | 0.6842 | 0.6648 | `186c4143b3b86695c5d505e6a91550fb` |
+| trf (123450029) | 2 | 0.7544 | 0.7389 | `186c4143b3b86695c5d505e6a91550fb` |
+| trf (123450029) | 3 | 0.7544 | 0.7393 | `186c4143b3b86695c5d505e6a91550fb` |
+| HOG + Color Histogram RF (baseline_hog) | 1 | 0.2973 | 0.2789 | `186c4143b3b86695c5d505e6a91550fb` |
+| HOG + Color Histogram RF (baseline_hog) | 2 | 0.2703 | 0.2341 | `186c4143b3b86695c5d505e6a91550fb` |
+| HOG + Color Histogram RF (baseline_hog) | 3 | 0.2973 | 0.2655 | `186c4143b3b86695c5d505e6a91550fb` |

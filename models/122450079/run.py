@@ -50,40 +50,26 @@ def ke_nchw(X):
 
 
 def siapkan_batch(xb, torch):
-    mean = torch.tensor(
-        MEAN, dtype=xb.dtype, device=xb.device
-    ).view(1, 3, 1, 1)
-
-    std = torch.tensor(
-        STD, dtype=xb.dtype, device=xb.device
-    ).view(1, 3, 1, 1)
-
+    mean = torch.tensor(MEAN, dtype=xb.dtype, device=xb.device).view(1, 3, 1, 1)
+    std = torch.tensor(STD, dtype=xb.dtype, device=xb.device).view(1, 3, 1, 1)
     return (xb - mean) / std
 
 
 def muat_data():
     Xtr, ytr, Xva, _, _, _ = data.muat()
-
     Xtr = ke_nchw(data.balik_normalisasi(Xtr))
     Xva = ke_nchw(data.balik_normalisasi(Xva))
 
     if Xtr.shape[1] != 3 or Xva.shape[1] != 3:
-        raise ValueError(
-            f"ResNet18 membutuhkan 3 channel. "
-            f"Train={Xtr.shape}, validation={Xva.shape}"
-        )
+        raise ValueError(f"ResNet18 membutuhkan 3 channel. Train={Xtr.shape}, validation={Xva.shape}")
 
-    ytr = np.asarray(ytr, dtype=np.int64).ravel()
-
-    return Xtr, ytr, Xva
+    return Xtr, np.asarray(ytr, dtype=np.int64).ravel(), Xva
 
 
 def bangun_model(torch, jumlah_kelas):
     from torchvision import models
 
-    model = models.resnet18(
-        weights=models.ResNet18_Weights.DEFAULT
-    )
+    model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
 
     for parameter in model.parameters():
         parameter.requires_grad = False
@@ -92,7 +78,6 @@ def bangun_model(torch, jumlah_kelas):
         parameter.requires_grad = True
 
     model.fc = torch.nn.Linear(512, jumlah_kelas)
-
     return model
 
 
@@ -101,7 +86,6 @@ def latih_dan_prediksi(seed):
     from torch.utils.data import DataLoader, TensorDataset
 
     atur_seed(seed, torch)
-
     Xtr, ytr, Xva = muat_data()
     kelas = np.unique(ytr)
     target = np.searchsorted(kelas, ytr)
@@ -110,64 +94,37 @@ def latih_dan_prediksi(seed):
     print("Validation:", Xva.shape)
 
     model = bangun_model(torch, len(kelas))
-
-    dataset = TensorDataset(
-        torch.from_numpy(Xtr),
-        torch.from_numpy(target).long(),
-    )
+    dataset = TensorDataset(torch.from_numpy(Xtr), torch.from_numpy(target).long())
 
     generator = torch.Generator()
     generator.manual_seed(seed)
 
-    loader = DataLoader(
-        dataset,
-        batch_size=BATCH_SIZE,
-        shuffle=True,
-        generator=generator,
-    )
+    loader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True, generator=generator)
 
-    optimizer = torch.optim.Adam(
-        [
-            {
-                "params": model.layer4.parameters(),
-                "lr": LR_LAYER4,
-                "weight_decay": 0.0,
-            },
-            {
-                "params": model.fc.parameters(),
-                "lr": LR_HEAD,
-                "weight_decay": 0.0,
-            },
-        ]
-    )
+    optimizer = torch.optim.Adam([
+        {"params": model.layer4.parameters(), "lr": LR_LAYER4, "weight_decay": 0.0},
+        {"params": model.fc.parameters(), "lr": LR_HEAD, "weight_decay": 0.0},
+    ])
 
     for epoch in range(EPOCHS):
         model.train()
 
         for module in model.modules():
-            if isinstance(
-                module,
-                torch.nn.modules.batchnorm._BatchNorm
-            ):
+            if isinstance(module, torch.nn.modules.batchnorm._BatchNorm):
                 module.eval()
 
         total_loss = 0.0
 
         for xb, yb in loader:
             xb = siapkan_batch(xb, torch)
-
             optimizer.zero_grad()
             output = model(xb)
             loss = torch.nn.functional.cross_entropy(output, yb)
             loss.backward()
             optimizer.step()
-
             total_loss += loss.item()
 
-        print(
-            f"Epoch {epoch + 1:02d}/{EPOCHS} "
-            f"- Loss: {total_loss:.4f}"
-        )
+        print(f"Epoch {epoch + 1:02d}/{EPOCHS} - Loss: {total_loss:.4f}")
 
     model.eval()
     prediksi = []
@@ -177,9 +134,7 @@ def latih_dan_prediksi(seed):
             xb = torch.from_numpy(Xva[i:i + BATCH_SIZE])
             xb = siapkan_batch(xb, torch)
             output = model(xb)
-            prediksi.extend(
-                output.argmax(dim=1).cpu().numpy()
-            )
+            prediksi.extend(output.argmax(dim=1).cpu().numpy())
 
     return kelas[np.asarray(prediksi)]
 
@@ -190,16 +145,14 @@ def main():
     parser.add_argument("--perangkat", default="cpu laptop")
     args = parser.parse_args()
 
-    output = AKAR / "results" / NIM
+    output = AKAR / "results" / NIM / f"seed_{args.seed}"
     output.mkdir(parents=True, exist_ok=True)
 
     path_prediksi = output / "pred_val.npy"
     path_metrics = output / "metrics.json"
 
     if path_prediksi.exists() or path_metrics.exists():
-        raise FileExistsError(
-            f"Hasil sudah ada. Periksa folder: {output}"
-        )
+        raise FileExistsError(f"Hasil seed {args.seed} sudah ada: {output}")
 
     mulai = time.time()
     pred_val = latih_dan_prediksi(args.seed)
@@ -208,8 +161,7 @@ def main():
     np.save(path_prediksi, pred_val)
 
     perintah = [
-        sys.executable,
-        "-m", "src.common.evaluate",
+        sys.executable, "-m", "src.common.evaluate",
         "--nim", NIM,
         "--model", JALUR,
         "--seed", str(args.seed),
@@ -220,7 +172,6 @@ def main():
     ]
 
     subprocess.run(perintah, check=True, cwd=AKAR)
-
     print(f"Hasil tersimpan di: {path_metrics}")
     print(f"Durasi: {durasi:.2f} detik")
 

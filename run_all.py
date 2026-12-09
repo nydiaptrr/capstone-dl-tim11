@@ -1,85 +1,226 @@
-"""Satu perintah reproduksi tim.
 
-    python run_all.py [--seeds 1 2 3] [--final] [--hanya <nim> ...]
+"""Menjalankan seluruh model dan menyusun tabel komparasi."""
 
-Menjalankan baseline dosen dan ``models/<nim>/run.py`` setiap anggota untuk tiap seed, lalu
-merakit ``reports/hasil_komparasi.md`` dari ``results/*/metrics.json`` (hanya seed terakhir
-yang tersimpan di metrics.json; sebaran antar-seed dicatat dari keluaran tiap run).
-"""
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import statistics
 import subprocess
 import sys
 from pathlib import Path
 
 AKAR = Path(__file__).resolve().parent
+sys.path.insert(0, str(AKAR))
+
+from src.common import manifest, split
+
+NIM_MODEL = ["122450079", "122450088", "123450018", "123450029"]
 
 
-def jalankan(perintah: list[str]) -> None:
-    print("$", " ".join(perintah), flush=True)
-    # Output evaluate.py berisi panah Unicode; paksa UTF-8 agar subprocess juga sukses
-    # pada console Windows dengan code page lama.
+def jalankan(perintah):
+    print("\n$", " ".join(map(str, perintah)), flush=True)
     env = os.environ.copy()
     env.setdefault("PYTHONIOENCODING", "utf-8")
     subprocess.run(perintah, check=True, cwd=AKAR, env=env)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    ap.add_argument("--final", action="store_true")
-    ap.add_argument("--hanya", nargs="*", default=None, help="NIM tertentu saja")
-    ap.add_argument("--tanpa-baseline", action="store_true")
-    a = ap.parse_args()
+def baca_metrics(path):
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
-    if not a.tanpa_baseline:
-        jalankan([sys.executable, "-m", "src.common.baseline", "--seed", str(a.seeds[0])])
-    anggota = sorted(p for p in (AKAR / "models").iterdir() if p.is_dir() and (p / "run.py").exists()
-                     and p.name not in ("TEMPLATE", "baseline") and (a.hanya is None or p.name in a.hanya))
-    ringkas: dict[str, list[dict]] = {}
-    for m in anggota:
-        for s in a.seeds:
-            perintah = [sys.executable, str(m / "run.py"), "--seed", str(s)]
-            if a.final and s == a.seeds[-1]:
+
+def validasi_hash(hasil, nama, hash_seharusnya):
+    hash_hasil = hasil.get("data_hash")
+
+    if not hash_hasil:
+        raise RuntimeError(f"{nama}: data_hash tidak tersedia.")
+
+    if hash_hasil != hash_seharusnya:
+        raise RuntimeError(
+            f"{nama}: data_hash berbeda.\n"
+            f"Seharusnya: {hash_seharusnya}\n"
+            f"Ditemukan : {hash_hasil}"
+        )
+
+
+def pastikan_hasil(perintah, path_metrics, nama, hash_seharusnya):
+    if path_metrics.exists():
+        hasil = baca_metrics(path_metrics)
+        validasi_hash(hasil, nama, hash_seharusnya)
+        print(f"Hasil valid sudah tersedia, dilewati: {nama}")
+        return hasil
+
+    jalankan(perintah)
+
+    if not path_metrics.exists():
+        raise RuntimeError(f"{nama}: metrics.json tidak terbentuk.")
+
+    hasil = baca_metrics(path_metrics)
+    validasi_hash(hasil, nama, hash_seharusnya)
+    return hasil
+
+
+def ambil_metrik(hasil, nama):
+    if "metrik" not in hasil:
+        raise RuntimeError(f"{nama}: bagian metrik tidak ditemukan.")
+
+    return hasil["metrik"]
+
+
+def ringkasan(daftar, kunci):
+    nilai = [float(ambil_metrik(h, "hasil")[kunci]) for h in daftar]
+
+    if len(nilai) < 2:
+        raise RuntimeError(f"Jumlah hasil untuk {kunci} kurang dari dua seed.")
+
+    return statistics.mean(nilai), statistics.stdev(nilai)
+
+
+def format_rerata(daftar, kunci):
+    mean, sd = ringkasan(daftar, kunci)
+    return f"{mean:.4f} ± {sd:.4f}"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
+    parser.add_argument("--final", action="store_true")
+    parser.add_argument("--hanya", nargs="*", default=None)
+    parser.add_argument("--tanpa-baseline", action="store_true")
+    args = parser.parse_args()
+
+    hash_seharusnya = manifest.data_hash(
+        f"split:{split.SEED_SPLIT}".encode()
+    )
+
+    print("Data hash yang digunakan:", hash_seharusnya)
+
+    semua_hasil = {}
+
+    if not args.tanpa_baseline:
+        daftar = []
+
+        for seed in args.seeds:
+            path = AKAR / "results" / "baseline" / f"seed_{seed}" / "metrics.json"
+            perintah = [
+                sys.executable,
+                "-m", "src.common.baseline",
+                "--seed", str(seed)
+            ]
+
+            hasil = pastikan_hasil(
+                perintah, path, f"Baseline MLP seed {seed}", hash_seharusnya
+            )
+            daftar.append(hasil)
+
+        semua_hasil["baseline"] = {
+            "nama": "MLP baseline",
+            "hasil": daftar
+        }
+
+    anggota = [
+        nim for nim in NIM_MODEL
+        if (AKAR / "models" / nim / "run.py").exists()
+        and (args.hanya is None or nim in args.hanya)
+    ]
+
+    for nim in anggota:
+        daftar = []
+
+        for seed in args.seeds:
+            folder = AKAR / "results" / nim / f"seed_{seed}"
+            path = folder / "metrics.json"
+
+            perintah = [
+                sys.executable,
+                str(AKAR / "models" / nim / "run.py"),
+                "--seed", str(seed)
+            ]
+
+            if args.final and seed == args.seeds[-1]:
                 perintah.append("--final")
-            jalankan(perintah)
-            hasil = json.loads((AKAR / "results" / m.name / "metrics.json").read_text("utf-8"))
-            ringkas.setdefault(m.name, []).append(hasil)
 
-    baris = ["| NIM | Model | seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |", "|---|---|---|---|---|---|---|---|"]
-    bl = AKAR / "results" / "baseline" / "metrics.json"
-    if bl.exists():
-        h = json.loads(bl.read_text("utf-8")); mt = h["metrik"]
-        baris.append(f"| baseline | mlp dosen | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | — | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
+            hasil = pastikan_hasil(
+                perintah, path, f"{nim} seed {seed}", hash_seharusnya
+            )
+            daftar.append(hasil)
 
-      # Baseline non-DL HOG + Color Histogram (konfigurasi class_weight=none)
-    hog_root = AKAR / "results" / "122450079" / "baseline_hog" / "ablation_no_weight"
+        nama_model = daftar[-1].get("model", nim)
 
-    for s in a.seeds:
-        hp = hog_root / f"seed_{s}" / "metrics.json"
-        if hp.exists():
-            h = json.loads(hp.read_text("utf-8"))
-            mt = h["metrik"]
+        semua_hasil[nim] = {
+            "nama": nama_model,
+            "hasil": daftar
+        }
+
+    hog_daftar = []
+    hog_root = (
+        AKAR / "results" / "122450079"
+        / "baseline_hog" / "ablation_no_weight"
+    )
+
+    for seed in args.seeds:
+        path = hog_root / f"seed_{seed}" / "metrics.json"
+
+        if not path.exists():
+            raise RuntimeError(f"Hasil HOG seed {seed} tidak ditemukan: {path}")
+
+        hasil = baca_metrics(path)
+        validasi_hash(hasil, f"HOG seed {seed}", hash_seharusnya)
+        hog_daftar.append(hasil)
+
+    semua_hasil["baseline_hog"] = {
+        "nama": "HOG + Color Histogram RF",
+        "hasil": hog_daftar
+    }
+
+    baris = [
+        "# Hasil Komparasi Model",
+        "",
+        f"Data hash: `{hash_seharusnya}`",
+        "",
+        f"Seed yang digunakan: {', '.join(map(str, args.seeds))}",
+        "",
+        "| Model | Jumlah seed | Val Accuracy (mean ± SD) | Val Macro-F1 (mean ± SD) |",
+        "|---|---:|---:|---:|"
+    ]
+
+    for identitas, data_model in semua_hasil.items():
+        daftar = data_model["hasil"]
+
+        baris.append(
+            f"| {data_model['nama']} ({identitas}) "
+            f"| {len(daftar)} "
+            f"| {format_rerata(daftar, 'val_acc')} "
+            f"| {format_rerata(daftar, 'val_macro_f1')} |"
+        )
+
+    baris.extend([
+        "",
+        "## Rincian hasil setiap seed",
+        "",
+        "| Model | Seed | Val Accuracy | Val Macro-F1 | Data hash |",
+        "|---|---:|---:|---:|---|"
+    ])
+
+    for identitas, data_model in semua_hasil.items():
+        for hasil in data_model["hasil"]:
+            metrik = ambil_metrik(hasil, identitas)
+
             baris.append(
-                f"| baseline_hog | HOG + Color RF | {h['seed']} | "
-                f"{mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | "
-                f"— | {h.get('durasi_detik', 0):.0f} | "
-                f"{h.get('perangkat', '')} |"
+                f"| {data_model['nama']} ({identitas}) "
+                f"| {hasil['seed']} "
+                f"| {metrik['val_acc']:.4f} "
+                f"| {metrik['val_macro_f1']:.4f} "
+                f"| `{hasil['data_hash']}` |"
             )
 
-    for nim, daftar in ringkas.items():
-        for h in daftar:
-            mt = h["metrik"]
-            test_acc = f"{mt['test_acc']:.4f}" if "test_acc" in mt else "—"
-            baris.append(f"| {nim} | {h.get('model', '')} | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | "
-                         f"{test_acc} | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
-    (AKAR / "reports").mkdir(exist_ok=True)
     out = AKAR / "reports" / "hasil_komparasi.md"
-    out.write_text("# Hasil komparasi (dibangkitkan run_all.py)\n\n" + "\n".join(baris) + "\n", encoding="utf-8")
-    print("tabel komparasi ->", out.relative_to(AKAR))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(baris) + "\n", encoding="utf-8")
+
+    print("\nTabel komparasi berhasil dibuat:", out)
 
 
 if __name__ == "__main__":
