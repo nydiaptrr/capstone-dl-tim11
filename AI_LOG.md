@@ -14,3 +14,4 @@ melainkan "mengerti atau tidak" — isi kolom terakhir dengan apa yang Anda ubah
 | 2026-11-26 | 123450018 | Claude | membaca metrics.json dan MANIFEST, menyusun teks Log Sprint, Sprint Goal, dan skrip demo | memeriksa sendiri angka di GitHub (macro-F1 0,2614; baseline 0,2033); mengoreksi tanggal Sprint Goal menjadi 17 Nov sesuai MANIFEST; merekam dan mengunggah demo sendiri |
 | 2026-11-28 | 123450018 | Claude | menyusun daftar link bukti untuk tugas #12 setelah dikembalikan | menempel link ke komentar dan kolom Tautan sendiri; menulis bahwa commit hasil run dibuat Vania |
 | 2026-12-06 | 123450018 | Claude | bantu menulis kode ablation Sprint 2 dan draf catatan.md | semua percobaan saya jalankan sendiri di laptop, lalu angka di catatan.md saya cocokkan dengan hasil run |
+| 2026-12-09 | 123450018 | Claude | bantu menyusun ablation sebelum/sesudah koreksi | semua run saya jalankan sendiri di laptop, lalu angka di catatan.md saya cocokkan dengan hasil run |

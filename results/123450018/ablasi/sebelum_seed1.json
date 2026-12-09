@@ -1,0 +1,41 @@
+{
+  "nama": "sebelum",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 8,
+  "lipat": null,
+  "n_train": 348,
+  "durasi_detik": 26.7,
+  "n_val": 37,
+  "f1_makro": 0.27381,
+  "akurasi": 0.27027,
+  "galat_tingkat": 1.0,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      0,
+      8,
+      0,
+      0
+    ],
+    [
+      6,
+      2,
+      2,
+      0
+    ],
+    [
+      2,
+      1,
+      6,
+      2
+    ],
+    [
+      4,
+      0,
+      2,
+      2
+    ]
+  ]
+}
