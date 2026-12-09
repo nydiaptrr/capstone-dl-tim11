@@ -1,4 +1,38 @@
-# Capstone Deep Learning — starter tim
+# Ruang Cerdas 5 Volt — Klasifikasi Tingkat Bukaan Pintu Kotak (Tim 11)
+
+Capstone Deep Learning, Program Studi Sains Data ITERA, 2026/27 Ganjil.
+
+## Kasus
+Mengklasifikasi empat tingkat bukaan pintu kotak (penuh, setengah, sedikit, tutup) dari citra kamera web. Data direkam tim sendiri pada sesi 17 November 2026: 256 kondisi dari empat partisipan, kamera 1 gambar per detik. Sprint 2 memakai data Sprint 1 apa adanya, tanpa pengambilan data ulang.
+
+## Jalur model
+| Jalur | Anggota |
+|---|---|
+| CNN dari nol | Nydia Manda Putri |
+| Autoencoder | Reynaldi Rahmad |
+| Transfer Learning | Renisha Putri Giani |
+| Transformer | Vania Claresta |
+| Baseline HOG + Random Forest | tim |
+
+## Temuan Sprint 2
+- Setelah label diselaraskan ke jendela 9,5–12,5 detik, F1-makro CNN naik dari 0,195 ± 0,07 menjadi 0,665 ± 0,10 (3 seed, validasi).
+- Augmentasi belum terbukti membantu. Validasi silang per partisipan (P01–P03) memberi F1-makro rata-rata 0,539 ± 0,07.
+- Jalur lain belum semuanya dijalankan pada penyelarasan dan validasi yang sama, jadi belum ada peringkat antarjalur.
+
+## Batas
+Validasi berasal dari partisipan yang sama dengan data latih. Data uji (P04) belum dievaluasi. Kamera hanya 1 gambar per detik, sehingga sekitar 2 bingkai per kondisi.
+
+## Laporan dan hasil
+- Laporan tim: [reports/tim.md](reports/tim.md)
+- Laporan perorangan: folder `reports/individu/`
+- Hasil per jalur: folder `results/`
+- Catatan CNN: [models/123450018/catatan.md](models/123450018/catatan.md)
+
+---
+
+## Petunjuk template
+
+### Capstone Deep Learning — starter tim
 
 Template repositori tim untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Model**
 (Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang
@@ -10,7 +44,7 @@ datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **ca
 mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
 dapat direproduksi.
 
-## Struktur
+### Struktur
 
 ```text
 src/common/        milik starter — jangan diubah: evaluate (penilai), split (split beku), manifest (data_hash), baseline
@@ -24,7 +58,7 @@ AI_LOG.md          catatan pemakaian AI tim
 run_all.py         satu perintah: jalankan semua model dan rakit tabel komparasi
 ```
 
-## Sprint 0: membekukan protokol tim
+### Sprint 0: membekukan protokol tim
 
 Penjaga Data \& Evaluasi mengerjakan ini bersama tim, lalu meminta persetujuan pembimbing
 lewat *pull request* ke `main`:
@@ -49,7 +83,7 @@ lewat *pull request* ke `main`:
 Setelah *pull request* protokol digabung, `src/protokol/` tidak diubah lagi sampai akhir;
 perubahan hanya lewat *pull request* yang disetujui pembimbing.
 
-## Sprint 1 dan seterusnya: model tiap anggota
+### Sprint 1 dan seterusnya: model tiap anggota
 
 1. Salin `models/TEMPLATE/` menjadi `models/<nim>/`, isi `run.py` sesuai `models/README.md`.
 2. Jalankan tiga seed pada konfigurasi akhir:
@@ -63,7 +97,7 @@ perubahan hanya lewat *pull request* yang disetujui pembimbing.
    ditekan di aplikasi DSWorkbench.
 3. Perintah reproduksi tim (dinilai pada sprint terakhir): `python run_all.py`.
 
-## Yang dibakukan untuk semua tim
+### Yang dibakukan untuk semua tim
 
 - Split latih/validasi beku dari data latih dengan seed 2026 (`src/common/split.py`); data uji
   hanya dievaluasi **sekali** oleh Penjaga Data pada sprint terakhir (`--final`).
@@ -73,7 +107,7 @@ perubahan hanya lewat *pull request* yang disetujui pembimbing.
   pembimbing untuk kasus tim); catat `--durasi` dan `--perangkat`.
 - `data_hash` dihitung dari berkas di `data/MANIFEST.json` dan split; jangan diisi manual.
 
-## Jalur model
+### Jalur model
 
 | Jalur | Keluarga | Modul |
 |---|---|---|
