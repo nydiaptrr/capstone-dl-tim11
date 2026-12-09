@@ -1,0 +1,41 @@
+{
+  "nama": "loo_sesudah_P01",
+  "seed": 1,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 8,
+  "lipat": "P01",
+  "n_train": 384,
+  "durasi_detik": 28.5,
+  "n_val": 191,
+  "f1_makro": 0.562549,
+  "akurasi": 0.591623,
+  "galat_tingkat": 0.6387,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      27,
+      0,
+      11,
+      10
+    ],
+    [
+      3,
+      9,
+      30,
+      5
+    ],
+    [
+      2,
+      1,
+      36,
+      9
+    ],
+    [
+      3,
+      0,
+      4,
+      41
+    ]
+  ]
+}

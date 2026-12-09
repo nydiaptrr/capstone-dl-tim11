@@ -1,0 +1,41 @@
+{
+  "nama": "sesudah",
+  "seed": 2,
+  "augmentasi": false,
+  "offset_awal": 1.0,
+  "geser": 0.0,
+  "epoch": 8,
+  "lipat": null,
+  "n_train": 518,
+  "durasi_detik": 37.9,
+  "n_val": 57,
+  "f1_makro": 0.703751,
+  "akurasi": 0.719298,
+  "galat_tingkat": 0.386,
+  "matriks_baris_benar_kolom_prediksi": [
+    [
+      6,
+      3,
+      0,
+      3
+    ],
+    [
+      1,
+      12,
+      1,
+      0
+    ],
+    [
+      0,
+      2,
+      15,
+      2
+    ],
+    [
+      0,
+      0,
+      4,
+      8
+    ]
+  ]
+}
