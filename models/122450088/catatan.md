@@ -76,30 +76,18 @@ Nilai `n_test` pada seluruh eksperimen adalah 0. Dengan demikian, data uji belum
 ## Pengujian Simulasi Sintetis
 
 Pengujian dilakukan menggunakan skrip `uji_simulasi.py` dengan data citra sintetis berukuran 224 × 224 piksel dan empat kelas. Model berhasil menjalankan pelatihan selama tiga epoch tanpa error.
-## Evaluasi Konfigurasi Akhir
 
-Konfigurasi A1 + J1 dievaluasi menggunakan tiga seed berbeda pada data validasi.
+## Evaluasi Konfigurasi Utama
+
+Konfigurasi utama Autoencoder dievaluasi menggunakan tiga seed berbeda pada data validasi dengan hash `186c4143b3b86695c5d505e6a91550fb`. Seluruh eksperimen menggunakan 57 sampel validasi dan tidak menggunakan data uji.
 
 | Seed | Accuracy | Macro-F1 |
 |---|---:|---:|
-| 1 | 0.736842 | 0.725641 |
-| 2 | 0.684211 | 0.680303 |
-| 3 | 0.789474 | 0.770833 |
-| Rata-rata | 0.736842 | 0.725592 |
-| Standar deviasi | 0.052632 | 0.045265 |
+| 1 | 0.473684 | 0.457107 |
+| 2 | 0.578947 | 0.579778 |
+| 3 | 0.561404 | 0.566666 |
+| Rata-rata | 0.538012 | 0.534517 |
 
-Rata-rata Macro-F1 dari tiga seed adalah 0.725592 dengan standar deviasi 0.045265. Hasil ini menunjukkan performa model pada data validasi untuk konfigurasi A1 + J1. Evaluasi data uji tidak dilakukan pada Sprint 2.
+Standar deviasi sampel Macro-F1 sekitar 0.0655. Hasil ini digunakan dalam komparasi utama model pada Sprint 2.
 
-Hasil pengujian:
-
-- Seed: 1
-- Jumlah epoch: 3
-- Ukuran input: `[8, 3, 224, 224]`
-- Ukuran rekonstruksi: `[8, 3, 224, 224]`
-- Ukuran output klasifikasi: `[8, 4]`
-- Status: Berhasil
-- Durasi: 1,86 detik
-
-Pengujian ini membuktikan bahwa alur pelatihan, rekonstruksi, dan klasifikasi dapat berjalan serta menghasilkan dimensi keluaran yang sesuai. Data sintetis tidak digunakan untuk mengukur performa model pada data eksperimen sebenarnya.
-
-Bukti hasil pengujian tersimpan pada `models/122450088/hasil_uji_simulasi.json`.
+Hasil A1 + J1 dengan 19 sampel validasi merupakan eksperimen terpisah dan tidak digunakan sebagai hasil komparasi utama karena jumlah sampel validasinya berbeda.
