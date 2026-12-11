@@ -19,6 +19,33 @@ Mengklasifikasi empat tingkat bukaan pintu kotak (penuh, setengah, sedikit, tutu
 - Augmentasi belum terbukti membantu. Validasi silang per partisipan (P01–P03) memberi F1-makro rata-rata 0,539 ± 0,07.
 - Jalur lain belum semuanya dijalankan pada penyelarasan dan validasi yang sama, jadi belum ada peringkat antarjalur.
 
+## Purwarupa B-min — Inferensi ONNX
+
+Model Transformer berhasil diekspor ke format ONNX menggunakan checkpoint seed 3. Pengujian inferensi dilakukan menggunakan ONNX Runtime dengan CPUExecutionProvider pada 57 data validasi.
+
+| Pengukuran | Hasil |
+|---|---:|
+| Format artefak | ONNX |
+| Ukuran model | 559,11 KB |
+| Latensi rata-rata | 1,392 ms/gambar |
+| Latensi median | 1,203 ms/gambar |
+| Latensi maksimum | 5,391 ms |
+| Jumlah data validasi | 57 |
+
+### Contoh inferensi
+
+Berikut lima contoh prediksi model pada data validasi.
+
+| Data | Label sebenarnya | Prediksi | Hasil |
+|---|---|---|---|
+| 1 | Buka penuh | Buka penuh | Benar |
+| 2 | Buka penuh | Buka penuh | Benar |
+| 3 | Buka penuh | Buka penuh | Benar |
+| 4 | Buka setengah | Buka setengah | Benar |
+| 5 | Buka setengah | Buka setengah | Benar |
+
+Pengukuran ini menunjukkan bahwa model Transformer telah berhasil dijalankan melalui ONNX Runtime pada CPU. Hasil latensi tersebut belum dibandingkan langsung dengan CNN karena prosedur pengukurannya berbeda. Hasil ini juga belum menjadi dasar penetapan Transformer sebagai model dengan akurasi terbaik karena evaluasi tiga seed pada protokol yang sama belum tersedia.
+
 ## Batas
 Validasi berasal dari partisipan yang sama dengan data latih. Data uji (P04) belum dievaluasi. Kamera hanya 1 gambar per detik, sehingga sekitar 2 bingkai per kondisi.
 
