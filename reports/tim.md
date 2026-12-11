@@ -53,6 +53,24 @@ F1 per bukaan CNN (seed 1, validasi 57 bingkai): penuh 0,63; setengah 0,77; sedi
 
 **Analisis kesalahan (CNN, validasi 57 bingkai, seed 1):** kesalahan terbanyak ada pada tingkat yang berdekatan (setengah dan sedikit). Pada seed 3, kelas sedikit banyak ditebak setengah (14 dari 19). Pada ketiga seed, kelas penuh salah ke tutup pada 3 dari 12 kondisi. Pada validasi silang, kelas tutup tidak pernah diprediksi pada partisipan P03 (0 dari 48).
 
+**Hasil tambahan purwarupa B-min (Transformer):**
+
+Model Transformer diekspor ke format ONNX menggunakan checkpoint seed 3. Hasil ekspor menghasilkan artefak berukuran 559,11 KB. Pengukuran menggunakan ONNX Runtime dengan CPUExecutionProvider pada 57 data validasi menghasilkan latensi rata-rata 1,392 ms per gambar, median 1,203 ms, dan maksimum 5,391 ms.
+
+Lima contoh inferensi dari data validasi:
+
+| Data | Label sebenarnya | Prediksi |
+|---|---|---|
+| 1 | Buka penuh | Buka penuh |
+| 2 | Buka penuh | Buka penuh |
+| 3 | Buka penuh | Buka penuh |
+| 4 | Buka setengah | Buka setengah |
+| 5 | Buka setengah | Buka setengah |
+
+**Pembaruan purwarupa B-min Sprint 2:**
+
+Sebagai hasil pekerjaan integrasi, model Transformer juga telah berhasil diekspor ke ONNX dengan ukuran 559,11 KB dan latensi rata-rata 1,392 ms per citra pada CPU. Hasil ini menjadi bukti implementasi jalur inferensi B-min. Pengukuran tersebut belum menjadi perbandingan latensi langsung dengan CNN karena prosedur pengukuran kedua model berbeda. Keputusan rekomendasi akhir tetap perlu mempertimbangkan kesepakatan tim dan hasil evaluasi pada protokol yang sama.
+
 ## Analisis
 **Fakta eksperimen.**
 - Koreksi label menaikkan F1-makro pada dua jalur yang sudah menjalankannya: CNN (0,195 menjadi 0,665, tiga seed) dan Autoencoder (0,221 menjadi 0,457, seed 1). Arahnya sama, tetapi jumlah bingkai validasi ikut berubah (37 menjadi 57), jadi selisihnya bukan perbandingan pada validasi yang identik.
@@ -81,7 +99,7 @@ Batas berlaku:
 | Anggota | NIM | Jalur | Tugas sampingan | Bagian laporan yang ditulis |
 |---|---|---|---|---|
 | Nydia Manda Putri | 123450018 | CNN | Koordinator | Ringkasan, Protokol, Rekomendasi, dan hasil CNN |
-| Reynaldi Rahmad | 122450088 | Autoencoder | [] | [] |
+| Reynaldi Rahmad | 122450088 | Autoencoder | Integrasi dan pengukuran purwarupa B-min Transformer ONNX  |Hasil pengukuran B-min dan dokumentasi inferensi|
 | Renisha Putri Giani | 122450079 | Transfer Learning | [] | [] |
 | Vania Claresta | 123450029 | Transformer | [] | [] |
 
