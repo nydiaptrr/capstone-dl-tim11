@@ -67,8 +67,6 @@ Lima contoh inferensi dari data validasi:
 | 4 | Buka setengah | Buka setengah |
 | 5 | Buka setengah | Buka setengah |
 
-**Pembaruan purwarupa B-min Sprint 2:**
-
 Sebagai hasil pekerjaan integrasi, model Transformer juga telah berhasil diekspor ke ONNX dengan ukuran 559,11 KB dan latensi rata-rata 1,392 ms per citra pada CPU. Hasil ini menjadi bukti implementasi jalur inferensi B-min. Pengukuran tersebut belum menjadi perbandingan latensi langsung dengan CNN karena prosedur pengukuran kedua model berbeda. Keputusan rekomendasi akhir tetap perlu mempertimbangkan kesepakatan tim dan hasil evaluasi pada protokol yang sama.
 
 ## Analisis
@@ -99,7 +97,7 @@ Batas berlaku:
 | Anggota | NIM | Jalur | Tugas sampingan | Bagian laporan yang ditulis |
 |---|---|---|---|---|
 | Nydia Manda Putri | 123450018 | CNN | Koordinator | Ringkasan, Protokol, Rekomendasi, dan hasil CNN |
-| Reynaldi Rahmad | 122450088 | Autoencoder | Integrasi dan pengukuran purwarupa B-min Transformer ONNX  |Hasil pengukuran B-min dan dokumentasi inferensi|
+| Reynaldi Rahmad | 122450088 | Autoencoder | integrator |Hasil pengukuran B-min dan dokumentasi inferensi|
 | Renisha Putri Giani | 122450079 | Transfer Learning | [] | [] |
 | Vania Claresta | 123450029 | Transformer | [] | [] |
 
